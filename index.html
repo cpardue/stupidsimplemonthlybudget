@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stupid Simple Monthly Budget</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            background: #fff;
+            color: #000;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        #stats {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 13px;
+        }
+        
+        #stats div {
+            margin-bottom: 4px;
+        }
+        
+        #game {
+            max-width: 500px;
+            margin: 60px auto 0;
+        }
+        
+        h1 {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #fff;
+            border: 1px solid #000;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            text-align: left;
+        }
+        
+        button:hover {
+            background: #f0f0f0;
+        }
+        
+        button:active {
+            background: #e0e0e0;
+        }
+        
+        .unlock-btn {
+            border: 2px solid #000;
+        }
+        
+        .unlock-btn .desc {
+            font-size: 11px;
+            color: #666;
+            margin-top: 2px;
+        }
+        
+        #expense-form, #income-form {
+            display: none;
+            margin-bottom: 12px;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+        
+        label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 6px;
+            margin-bottom: 8px;
+            border: 1px solid #000;
+            font-family: inherit;
+            font-size: 13px;
+        }
+        
+        .form-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .form-buttons button {
+            width: auto;
+            padding: 6px 12px;
+            margin-bottom: 0;
+        }
+        
+        #expense-list {
+            margin-top: 16px;
+        }
+        
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        
+        .expense-item input {
+            width: 80px;
+            margin: 0;
+            padding: 2px 4px;
+            text-align: right;
+        }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="stats">
+    <div id="income-display"></div>
+    <div id="leftover-display"></div>
+</div>
+
+<div id="game">
+    <h1>Stupid Simple Monthly Budget</h1>
+    
+    <button id="btn-income" class="unlock-btn" onclick="showIncomeForm()">
+        Add Monthly Income
+        <div class="desc">Enter your monthly income amount</div>
+    </button>
+    
+    <div id="income-form">
+        <label>Monthly Income ($)</label>
+        <input type="number" id="income-amount" min="0" step="0.01">
+        <div class="form-buttons">
+            <button onclick="addIncome()">Add</button>
+            <button onclick="hideIncomeForm()">Cancel</button>
+        </div>
+    </div>
+    
+    <button id="btn-expense" class="unlock-btn hidden" onclick="showExpenseForm()">
+        Add Expense
+        <div class="desc">Track a monthly expense</div>
+    </button>
+    
+    <div id="expense-form">
+        <label>Amount ($)</label>
+        <input type="number" id="expense-amount" min="0" step="0.01">
+        <label>Type</label>
+        <select id="expense-type"></select>
+        <div class="form-buttons">
+            <button onclick="addExpense()">Add</button>
+            <button onclick="hideExpenseForm()">Cancel</button>
+        </div>
+    </div>
+    
+    <div id="expense-list"></div>
+    
+    <button id="btn-adjust" class="unlock-btn hidden" onclick="toggleAdjustMode()">
+        Adjust Expense
+        <div class="desc">Edit expense amounts</div>
+    </button>
+    
+    <button id="btn-savings" class="unlock-btn hidden" onclick="addSavings()">
+        Add Savings
+        <div class="desc">Add savings and emergency fund entries</div>
+    </button>
+    
+    <button id="btn-leftover" class="unlock-btn hidden" onclick="showLeftover()">
+        $ Leftover
+        <div class="desc">Calculate remaining funds after expenses</div>
+    </button>
+</div>
+
+<script>
+// Game state
+let state = {
+    income: 0,
+    expenses: [],
+    expenseTypes: ['Rent', 'Utilities', 'Cell'],
+    unlockedTypes: new Set(['Rent', 'Utilities', 'Cell']),
+    adjustMode: false,
+    leftoverShown: false
+};
+
+// Load from localStorage
+function loadGame() {
+    const saved = localStorage.getItem('budgetGame');
+    if (saved) {
+        const parsed = JSON.parse(saved);
+        state.income = parsed.income || 0;
+        state.expenses = parsed.expenses || [];
+        state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
+        state.adjustMode = parsed.adjustMode || false;
+        state.leftoverShown = parsed.leftoverShown || false;
+    }
+}
+
+// Save to localStorage
+function saveGame() {
+    localStorage.setItem('budgetGame', JSON.stringify({
+        income: state.income,
+        expenses: state.expenses,
+        unlockedTypes: Array.from(state.unlockedTypes),
+        adjustMode: state.adjustMode,
+        leftoverShown: state.leftoverShown
+    }));
+}
+
+// Income functions
+function showIncomeForm() {
+    document.getElementById('income-form').style.display = 'block';
+    document.getElementById('btn-income').classList.add('hidden');
+}
+
+function hideIncomeForm() {
+    document.getElementById('income-form').style.display = 'none';
+    if (state.income > 0) {
+        document.getElementById('btn-income').classList.add('hidden');
+    } else {
+        document.getElementById('btn-income').classList.remove('hidden');
+    }
+}
+
+function addIncome() {
+    const amount = parseFloat(document.getElementById('income-amount').value);
+    if (amount > 0) {
+        state.income = amount;
+        saveGame();
+        updateUI();
+        hideIncomeForm();
+        document.getElementById('btn-expense').classList.remove('hidden');
+    }
+}
+
+// Expense functions
+function showExpenseForm() {
+    updateExpenseTypeDropdown();
+    document.getElementById('expense-form').style.display = 'block';
+    document.getElementById('btn-expense').classList.add('hidden');
+}
+
+function hideExpenseForm() {
+    document.getElementById('expense-form').style.display = 'none';
+    document.getElementById('btn-expense').classList.remove('hidden');
+}
+
+function updateExpenseTypeDropdown() {
+    const select = document.getElementById('expense-type');
+    select.innerHTML = '';
+    state.expenseTypes.forEach(type => {
+        if (state.unlockedTypes.has(type)) {
+            const option = document.createElement('option');
+            option.value = type;
+            option.textContent = type;
+            select.appendChild(option);
+        }
+    });
+}
+
+function addExpense() {
+    const amount = parseFloat(document.getElementById('expense-amount').value);
+    const type = document.getElementById('expense-type').value;
+    
+    if (amount > 0 && type) {
+        state.expenses.push({ type, amount });
+        state.unlockedTypes.add(type);
+        saveGame();
+        updateUI();
+        hideExpenseForm();
+        checkUnlocks();
+    }
+}
+
+function toggleAdjustMode() {
+    state.adjustMode = !state.adjustMode;
+    saveGame();
+    updateUI();
+}
+
+function addSavings() {
+    // Add savings and emergency fund as expense types
+    if (!state.expenseTypes.includes('Savings')) {
+        state.expenseTypes.push('Savings', 'Emergency Fund');
+    }
+    saveGame();
+    checkUnlocks();
+    showExpenseForm();
+}
+
+function showLeftover() {
+    state.leftoverShown = true;
+    saveGame();
+    updateUI();
+}
+
+function updateExpenseAmount(index, newAmount) {
+    const amount = parseFloat(newAmount);
+    if (!isNaN(amount) && amount >= 0) {
+        state.expenses[index].amount = amount;
+        saveGame();
+        updateUI();
+    }
+}
+
+// Check for unlocks
+function checkUnlocks() {
+    const addedTypes = new Set(state.expenses.map(e => e.type));
+    
+    // Check if all initial types (Rent, Utilities, Cell) are added
+    const hasInitial = ['Rent', 'Utilities', 'Cell'].every(t => addedTypes.has(t));
+    if (hasInitial && !state.unlockedTypes.has('Internet')) {
+        state.unlockedTypes.add('Internet');
+        saveGame();
+    }
+    
+    // Check if Internet is added
+    if (addedTypes.has('Internet')) {
+        ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
+            if (!state.expenseTypes.includes(t)) {
+                state.expenseTypes.push(t);
+            }
+        });
+    }
+    
+    // Check if all car-related are added
+    const hasCar = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
+    if (hasCar) {
+        document.getElementById('btn-adjust').classList.remove('hidden');
+        document.getElementById('btn-savings').classList.remove('hidden');
+        document.getElementById('btn-leftover').classList.remove('hidden');
+    }
+    
+    saveGame();
+}
+
+// Update UI
+function updateUI() {
+    // Update stats
+    if (state.income > 0) {
+        document.getElementById('income-display').textContent = `Monthly Income: $${state.income.toFixed(2)}`;
+    }
+    
+    if (state.leftoverShown) {
+        const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
+        const leftover = state.income - totalExpenses;
+        document.getElementById('leftover-display').textContent = `$ Leftover: $${leftover.toFixed(2)}`;
+    }
+    
+    // Update expense list
+    const listEl = document.getElementById('expense-list');
+    listEl.innerHTML = '';
+    state.expenses.forEach((expense, index) => {
+        const item = document.createElement('div');
+        item.className = 'expense-item';
+        
+        if (state.adjustMode) {
+            item.innerHTML = `
+                <span>${expense.type}</span>
+                <input type="number" value="${expense.amount}" min="0" step="0.01" 
+                       onchange="updateExpenseAmount(${index}, this.value)"
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            `;
+        } else {
+            item.innerHTML = `
+                <span>${expense.type}</span>
+                <span>$${expense.amount.toFixed(2)}</span>
+            `;
+        }
+        
+        listEl.appendChild(item);
+    });
+    
+    // Show/hide buttons based on state
+    if (state.income > 0) {
+        document.getElementById('btn-income').classList.add('hidden');
+    }
+}
+
+// Initialize
+function init() {
+    loadGame();
+    updateUI();
+    
+    if (state.income > 0) {
+        document.getElementById('btn-expense').classList.remove('hidden');
+    }
+    
+    checkUnlocks();
+}
+
+init();
+</script>
+
+</body>
+</html>
