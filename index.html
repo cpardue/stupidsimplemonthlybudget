@@ -286,7 +286,7 @@
     <!-- LEFT COLUMN: Expenses -->
     <div id="leftColumn">
         <button id="btn-income" class="projectButton hidden" onclick="showIncomeForm()">
-            Add Monthly Income
+            Add/Edit Monthly Income
             <div class="desc">Enter your monthly income amount</div>
         </button>
         
@@ -480,9 +480,9 @@ function showIncomeForm() {
 function hideIncomeForm() {
     document.getElementById('income-form').style.display = 'none';
     if (state.income > 0) {
-        document.getElementById('btn-income').classList.add('hidden');
-    } else {
         document.getElementById('btn-income').classList.remove('hidden');
+    } else {
+        document.getElementById('btn-income').classList.add('hidden');
     }
 }
 
