@@ -201,12 +201,12 @@
             padding: 2px 8px;
         }
         
-        /* Expense list */
-        #expense-list {
+        /* Expense and Savings lists */
+        #expense-list, #savings-list {
             margin-top: 8px;
         }
         
-        .expense-item {
+        .expense-item, .savings-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -215,17 +215,20 @@
             font-size: 11px;
         }
         
-        .expense-item .actions {
+        .expense-item .actions,
+        .savings-item .actions {
             display: flex;
             align-items: center;
             gap: 4px;
         }
         
-        .expense-item .amount-display {
+        .expense-item .amount-display,
+        .savings-item .amount-display {
             cursor: default;
         }
         
-        .expense-item input.edit-input {
+        .expense-item input.edit-input,
+        .savings-item input.edit-input {
             width: 70px;
             margin: 0;
             padding: 1px 3px;
@@ -235,18 +238,22 @@
         }
         
         .expense-item .edit-btn,
-        .expense-item .delete-btn {
+        .expense-item .delete-btn,
+        .savings-item .edit-btn,
+        .savings-item .delete-btn {
             font-size: 9px;
             padding: 1px 4px;
         }
         
-        .expense-item .delete-btn {
+        .expense-item .delete-btn,
+        .savings-item .delete-btn {
             background: linear-gradient(to bottom, #ff6b6b, #cc0000);
             color: white;
             border-color: #990000;
         }
         
-        .expense-item .delete-btn:hover {
+        .expense-item .delete-btn:hover,
+        .savings-item .delete-btn:hover {
             background: linear-gradient(to bottom, #ff8888, #dd2222);
         }
         
@@ -311,7 +318,7 @@
 <!-- Three column layout -->
 <div id="columns">
     
-    <!-- LEFT COLUMN: Expenses -->
+    <!-- LEFT COLUMN: Expenses and Savings -->
     <div id="leftColumn">
         <button id="btn-income" class="projectButton hidden" onclick="showIncomeForm()">
             Add/Edit Monthly Income
@@ -366,6 +373,12 @@
         <b>Expenses</b>
         <hr>
         <div id="expense-list"></div>
+        
+        <br>
+        
+        <b>Savings</b>
+        <hr>
+        <div id="savings-list"></div>
     </div>
     
     <!-- CENTER COLUMN: Investment Engine + Enable Buttons -->
@@ -410,9 +423,11 @@ let state = {
     leftoverEnabled: false,
     income: 0,
     expenses: [],
+    savings: [],
     expenseTypes: ['Rent', 'Utilities', 'Cell'],
     unlockedTypes: new Set(['Rent', 'Utilities', 'Cell']),
-    editingIndex: -1  // which expense is currently being edited (-1 = none)
+    editingIndex: -1,  // which expense is currently being edited (-1 = none)
+    editingSavingsIndex: -1  // which savings entry is currently being edited (-1 = none)
 };
 
 // Load from localStorage
@@ -429,6 +444,7 @@ function loadGame() {
         state.leftoverEnabled = parsed.leftoverEnabled || false;
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
+        state.savings = parsed.savings || [];
         state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
     }
 }
@@ -445,6 +461,7 @@ function saveGame() {
         leftoverEnabled: state.leftoverEnabled,
         income: state.income,
         expenses: state.expenses,
+        savings: state.savings,
         unlockedTypes: Array.from(state.unlockedTypes)
     }));
 }
@@ -609,11 +626,21 @@ function addSavingsEntry() {
     const type = document.getElementById('savings-type').value;
     
     if (amount > 0 && type) {
-        state.expenses.push({ type, amount });
+        state.savings.push({ type, amount });
         saveGame();
         updateUI();
         hideSavingsForm();
         updateConsole('Added savings entry: ' + type + ' $' + amount.toFixed(2));
+    }
+}
+
+function deleteSavingsEntry(index) {
+    const entry = state.savings[index];
+    if (confirm('Delete ' + entry.type + ' ($' + entry.amount.toFixed(2) + ')?')) {
+        state.savings.splice(index, 1);
+        saveGame();
+        updateUI();
+        updateConsole('Deleted savings entry: ' + entry.type);
     }
 }
 
@@ -648,7 +675,8 @@ function cancelEditExpense() {
 function calculateLeftover() {
     if (!state.leftoverEnabled) return null;
     const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
-    return state.income - totalExpenses;
+    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
+    return state.income - totalExpenses - totalSavings;
 }
 
 // ===== CHECK FOR UNLOCKS =====
@@ -692,8 +720,8 @@ function updateUI() {
     }
     
     // Update expense list
-    const listEl = document.getElementById('expense-list');
-    listEl.innerHTML = '';
+    const expenseListEl = document.getElementById('expense-list');
+    expenseListEl.innerHTML = '';
     state.expenses.forEach((expense, index) => {
         const item = document.createElement('div');
         item.className = 'expense-item';
@@ -732,12 +760,62 @@ function updateUI() {
             `;
         }
         
-        listEl.appendChild(item);
+        expenseListEl.appendChild(item);
     });
     
-    // Focus the edit input if editing
+    // Update savings list
+    const savingsListEl = document.getElementById('savings-list');
+    savingsListEl.innerHTML = '';
+    state.savings.forEach((entry, index) => {
+        const item = document.createElement('div');
+        item.className = 'savings-item';
+        
+        if (state.editingSavingsIndex === index) {
+            // This savings entry is being edited
+            item.innerHTML = `
+                <span>${entry.type}</span>
+                <span class="actions">
+                    $<input type="text" id="edit-savings-input-${index}" class="edit-input" 
+                           value="${entry.amount}" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')"
+                           onkeydown="if(event.key==='Enter')saveEditSavingsEntry(${index});if(event.key==='Escape')cancelEditSavingsEntry();">
+                    <button class="button2 edit-btn" onclick="saveEditSavingsEntry(${index})">Save</button>
+                    <button class="button2 edit-btn" onclick="cancelEditSavingsEntry()">Cancel</button>
+                </span>
+            `;
+        } else {
+            // Normal display
+            let actionsHtml = '';
+            
+            // Edit button (only if adjust is enabled)
+            if (state.adjustEnabled) {
+                actionsHtml += `<button class="button2 edit-btn" onclick="startEditSavingsEntry(${index})">Edit</button>`;
+            }
+            
+            // Delete button (always present)
+            actionsHtml += `<button class="button2 delete-btn" onclick="deleteSavingsEntry(${index})" title="Delete">🗑</button>`;
+            
+            item.innerHTML = `
+                <span>${entry.type}</span>
+                <span class="actions">
+                    <span class="amount-display">$${entry.amount.toFixed(2)}</span>
+                    ${actionsHtml}
+                </span>
+            `;
+        }
+        
+        savingsListEl.appendChild(item);
+    });
+    
+    // Focus the edit input if editing expense
     if (state.editingIndex >= 0) {
         const input = document.getElementById('edit-input-' + state.editingIndex);
+        if (input) input.focus();
+    }
+    
+    // Focus the edit input if editing savings
+    if (state.editingSavingsIndex >= 0) {
+        const input = document.getElementById('edit-savings-input-' + state.editingSavingsIndex);
         if (input) input.focus();
     }
     
