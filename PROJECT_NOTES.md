@@ -17,34 +17,102 @@
 - Helvetica Neue font family
 - Clean expense list with subtle separators
 - Text-heavy interface, no images or icons
+- **Black console header** at top (monospace font, white on black, like Paperclips terminal)
+- Three-column compact layout (275px left, 275px center, 320px right)
 
-### Progression System (Phase 1 - Complete)
-1. Start: Only "Add Monthly Income" button visible
-2. After income set → "Add Expense" button appears
-3. Initial expense types: Rent, Utilities, Cell
-4. Add all 3 initial types → "Internet" unlocks in dropdown
-5. Add Internet → Car Loan, Car Insurance, Gas appear in dropdown
-6. Add all 3 car expenses → Three new buttons appear:
-   - Adjust Expense (makes expenses editable)
-   - Add Savings (adds Savings + Emergency Fund types)
-   - $ Leftover (calculates remaining funds)
+### Layout Structure
+```
+[Black Console Header - full width]
+[Top Stats Bar - Monthly Income / $ Leftover]
+[Three Columns:]
+  LEFT:    Add/Edit Income | Add Expense | Add Stupid Expenses | Add Monthly Savings | Expenses List | Savings List
+  CENTER:  Investment Engine (placeholder) + Enable Buttons (always at bottom)
+  RIGHT:   Retirement Projection (placeholder canvas)
+```
+
+### Progression System (Complete)
+1. **Start:** Only "Enable Budget" button visible (bottom center of center column)
+2. **Click →** "Add Monthly Income" appears in left column
+3. **Add income →** "Enable Expenses" button appears
+4. **Click →** "Add Expense" becomes available with dropdown: Rent, Utilities, Cell
+5. **Add all 3 initial types →** "Enable Internet Expense Type" button appears
+6. **Click →** Internet appears in dropdown
+7. **Add Internet →** "Enable Vehicular Expenses" button appears
+8. **Click →** Car Loan, Car Insurance, Gas appear in dropdown
+9. **Add all 3 car expenses →** Four Enable buttons appear (stacked):
+   - Enable Adjust Expense
+   - Enable Add Savings
+   - Enable $ Leftover
+   - Enable Add Stupid Expenses
 
 ### Features Implemented
-- Monthly income display (top-left, fixed position)
-- Expense tracking with type dropdown
-- Adjust Expense mode (editable numeric inputs)
-- Add Savings functionality
-- $ Leftover calculation (shows top-left under income)
-- localStorage persistence (saves automatically)
 
-## Technical Details
+#### Income Management
+- Add/Edit Monthly Income button (always visible once budget enabled)
+- Pre-fills with existing income when editing
+- Displays in top stats bar
+
+#### Expense Tracking
+- Dropdown selector for expense types (progressively unlocked)
+- Type dropdown on top, Amount field below
+- Each expense has Edit button (when Adjust enabled) and Delete button (always present)
+- Inline editing with Save/Cancel buttons
+- Numeric-only input validation
+
+#### Stupid Expenses (NEW)
+- Custom text input for type (alphanumeric + spaces, max 45 chars)
+- Button positioned between Add Expense and Add Monthly Savings
+- Entries prefixed with "(Stupid Expense)" in display
+- Added to end of Expenses section (not Savings)
+- Full edit/delete support
+
+#### Savings
+- Separate "Add Monthly Savings" button with form
+- Two types: Savings, Emergency Fund
+- Stored in separate state.savings array
+- Displayed in own section below Expenses
+- Included in leftover calculation
+
+#### Adjust Expense
+- When enabled, shows Edit button next to each expense/savings entry
+- Inline editing mode with text input
+- Enter to save, Escape to cancel
+- Only accepts numeric characters
+
+#### $ Leftover Calculator
+- Auto-calculates: Income - Total Expenses - Total Savings
+- Shows in top stats bar under Monthly Income
+- Recalculates on every change (add/edit/delete)
+- Can be negative if expenses exceed income
+
+#### Delete Functionality
+- Trash can icon (🗑) on every expense and savings entry
+- Always visible from start (no unlock required)
+- Confirmation dialog before deletion
+- Red gradient styling to distinguish from Edit button
+
+### Technical Details
 - Single HTML file (index.html) - no dependencies
 - Vanilla JavaScript, no frameworks
 - Inline CSS and JS
 - GitHub Pages deployment from main branch
+- localStorage persistence for all game state
+- State includes: budgetEnabled, expensesEnabled, internetEnabled, vehicularEnabled, adjustEnabled, savingsEnabled, leftoverEnabled, stupidExpensesEnabled, income, expenses[], savings[], expenseTypes[], unlockedTypes Set
 
-## Next Phases
-User will provide progression steps beyond Phase 1. Game is designed to keep progressing with new unlocks and features.
+### Console Readout
+- Black bar at top with monospace font
+- Shows current action/status messages
+- Pulsing cursor animation
+- Grey "old" readout lines above current message
+
+## Next Phases (Future Ideas)
+- Investment Engine functionality (center column placeholder)
+- Retirement Projection graph (right column placeholder canvas)
+- Additional expense categories
+- Budget goals/targets
+- Historical tracking/charts
+- Export/import data
+- More unlock tiers and progression
 
 ---
 *Last updated: December 23, 2026*
