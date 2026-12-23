@@ -9,141 +9,225 @@
         
         body {
             font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-            font-size: 14px;
+            font-size: 12px;
             background: #fff;
             color: #000;
-            padding: 20px;
-            line-height: 1.6;
+            line-height: 1.4;
         }
         
-        #stats {
-            position: fixed;
-            top: 20px;
-            left: 20px;
-            font-size: 13px;
-        }
-        
-        #stats div {
-            margin-bottom: 4px;
-        }
-        
-        #game {
-            max-width: 500px;
-            margin: 60px auto 0;
-        }
-        
-        h1 {
-            font-size: 18px;
-            font-weight: bold;
-            margin-bottom: 20px;
-        }
-        
-        button {
-            display: block;
+        /* Black console header - like Paperclips */
+        #consoleDiv {
+            float: left;
+            background: black;
             width: 100%;
-            padding: 10px;
-            margin-bottom: 8px;
-            background: #fff;
-            border: 1px solid #000;
-            font-family: inherit;
-            font-size: 13px;
+            padding: 4px 8px;
+        }
+        
+        #consoleDiv p {
+            font-family: "Lucida Sans Typewriter", "Lucida Console", Monaco, "Bitstream Vera Sans Mono", monospace;
+            font-size: 12px;
+            color: white;
+            margin: 0;
+        }
+        
+        #consoleDiv .old {
+            color: grey;
+        }
+        
+        /* Top stats bar */
+        #topDiv {
+            float: left;
+            width: 100%;
+            padding: 4px 8px;
+            background: #f0f0f0;
+            border-bottom: 1px solid #ccc;
+        }
+        
+        #topDiv h2 {
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 70%;
+            margin: 4px 0;
+        }
+        
+        /* Main content area - compact columns */
+        #page {
+            float: left;
+            width: 100%;
+            padding: 8px;
+        }
+        
+        #leftColumn {
+            float: left;
+            width: 275px;
+        }
+        
+        /* Buttons - tiny, like Paperclips .button2 */
+        .button2 {
+            border: 1px solid #1a1a1a;
+            background: -webkit-linear-gradient(top, #ffffff, #888888);
+            background: -moz-linear-gradient(top, #ffffff, #888888);
+            background: linear-gradient(to bottom, #ffffff, #888888);
+            padding: 2px 4px;
+            border-radius: 2px;
+            box-shadow: rgba(255,255,255,0.4) 0 0px 0, inset rgba(255,255,255,0.4) 0 1px 0;
+            text-shadow: #cccccc 0 1px 0;
+            color: #000000;
+            font-size: 11px;
+            font-family: helvetica, serif;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .button2:hover {
+            border: 1px solid #898989;
+            background: linear-gradient(to bottom, #f7f7f7, #888888);
+        }
+        
+        .button2:active {
+            background: linear-gradient(to bottom, #595959, #d9d9d9);
+            color: #444444;
+        }
+        
+        .button2:disabled {
+            opacity: 0.6;
+            border: 1px solid #ffffff;
+        }
+        
+        /* Large project-style buttons for unlocks */
+        .projectButton {
+            border-radius: 0px;
+            display: block;
+            height: 40px;
+            width: 275px;
+            background: #c8c8c8;
+            border: 1px solid rgba(0, 0, 0, 1);
+            outline: none;
+            margin-bottom: 4px;
+            font-size: 12px;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             cursor: pointer;
             text-align: left;
+            padding: 4px 8px;
         }
         
-        button:hover {
-            background: #f0f0f0;
+        .projectButton:hover {
+            background: #d1d1d1;
+            border: 1px solid rgba(0, 0, 0, 0.25);
         }
         
-        button:active {
-            background: #e0e0e0;
+        .projectButton:active {
+            background: #b8b8b8;
         }
         
-        .unlock-btn {
-            border: 2px solid #000;
+        .projectButton .desc {
+            font-size: 10px;
+            color: #444;
         }
         
-        .unlock-btn .desc {
-            font-size: 11px;
-            color: #666;
-            margin-top: 2px;
-        }
-        
+        /* Enable buttons - bottom center stack */
         #enable-buttons {
             position: fixed;
-            bottom: 40px;
+            bottom: 20px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 4px;
             align-items: center;
+            z-index: 100;
         }
         
         .enable-btn {
-            width: auto;
-            padding: 12px 24px;
+            border-radius: 0px;
+            width: 220px;
+            background: #c8c8c8;
             border: 2px solid #000;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: bold;
-            background: #fff;
-            margin-bottom: 0;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            cursor: pointer;
+            padding: 6px 12px;
         }
         
         .enable-btn:hover {
-            background: #f0f0f0;
+            background: #d1d1d1;
         }
         
+        /* Section headers */
+        b {
+            font-size: 12px;
+        }
+        
+        hr {
+            display: block;
+            margin-top: 2px;
+            margin-bottom: 4px;
+            border-style: inset;
+            border-width: 1px;
+        }
+        
+        /* Forms */
         #expense-form, #income-form {
             display: none;
-            margin-bottom: 12px;
-            padding: 10px;
+            margin-bottom: 8px;
+            padding: 6px;
             border: 1px solid #ccc;
+            background: #fafafa;
         }
         
         label {
             display: block;
-            font-size: 12px;
-            margin-bottom: 4px;
+            font-size: 11px;
+            margin-bottom: 2px;
         }
         
         input, select {
             width: 100%;
-            padding: 6px;
-            margin-bottom: 8px;
+            padding: 3px;
+            margin-bottom: 4px;
             border: 1px solid #000;
             font-family: inherit;
-            font-size: 13px;
+            font-size: 11px;
         }
         
         .form-buttons {
             display: flex;
-            gap: 8px;
+            gap: 4px;
         }
         
         .form-buttons button {
             width: auto;
-            padding: 6px 12px;
-            margin-bottom: 0;
+            padding: 2px 8px;
         }
         
+        /* Expense list */
         #expense-list {
-            margin-top: 16px;
+            margin-top: 8px;
         }
         
         .expense-item {
             display: flex;
             justify-content: space-between;
-            padding: 6px 0;
+            padding: 3px 0;
             border-bottom: 1px solid #eee;
-            font-size: 13px;
+            font-size: 11px;
         }
         
         .expense-item input {
-            width: 80px;
+            width: 70px;
             margin: 0;
-            padding: 2px 4px;
+            padding: 1px 3px;
             text-align: right;
+            font-size: 11px;
+        }
+        
+        /* Clean text paragraphs */
+        p.clean {
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 11px;
+            margin-bottom: 0;
+            margin-top: 1px;
         }
         
         .hidden { display: none !important; }
@@ -151,90 +235,94 @@
 </head>
 <body>
 
-<div id="stats">
-    <div id="income-display"></div>
-    <div id="leftover-display"></div>
+<!-- Black console header -->
+<div id="consoleDiv">
+    <p class="old"><span>&nbsp;.&nbsp;</span><span id="readout3"></span></p>
+    <p class="old"><span>&nbsp;.&nbsp;</span><span id="readout2"></span></p>
+    <p><span>&nbsp;>&nbsp;</span><span id="readout1">Welcome to Stupid Simple Monthly Budget</span><span id="cursor" style="animation: pulsate 0.5s ease-out infinite;">|</span></p>
 </div>
 
-<div id="game">
-    <h1>Stupid Simple Monthly Budget</h1>
-    
-    <button id="btn-income" class="unlock-btn hidden" onclick="showIncomeForm()">
-        Add Monthly Income
-        <div class="desc">Enter your monthly income amount</div>
-    </button>
-    
-    <div id="income-form">
-        <label>Monthly Income ($)</label>
-        <input type="number" id="income-amount" min="0" step="0.01">
-        <div class="form-buttons">
-            <button onclick="addIncome()">Add</button>
-            <button onclick="hideIncomeForm()">Cancel</button>
-        </div>
-    </div>
-    
-    <button id="btn-expense" class="unlock-btn hidden" onclick="showExpenseForm()">
-        Add Expense
-        <div class="desc">Track a monthly expense</div>
-    </button>
-    
-    <div id="expense-form">
-        <label>Amount ($)</label>
-        <input type="number" id="expense-amount" min="0" step="0.01">
-        <label>Type</label>
-        <select id="expense-type"></select>
-        <div class="form-buttons">
-            <button onclick="addExpense()">Add</button>
-            <button onclick="hideExpenseForm()">Cancel</button>
-        </div>
-    </div>
-    
-    <div id="expense-list"></div>
-    
-    <button id="btn-adjust" class="unlock-btn hidden" onclick="toggleAdjustMode()">
-        Adjust Expense
-        <div class="desc">Edit expense amounts</div>
-    </button>
-    
-    <button id="btn-savings" class="unlock-btn hidden" onclick="addSavings()">
-        Add Savings
-        <div class="desc">Add savings and emergency fund entries</div>
-    </button>
-    
-    <button id="btn-leftover" class="unlock-btn hidden" onclick="showLeftover()">
-        $ Leftover
-        <div class="desc">Calculate remaining funds after expenses</div>
-    </button>
+<style>
+@keyframes pulsate {
+    0% { opacity: 0.0; }
+    50% { opacity: 1.0; }
+    100% { opacity: 0.0; }
+}
+</style>
+
+<!-- Top stats bar -->
+<div id="topDiv">
+    <h2>Monthly Income: $<span id="income-display">0</span></h2>
+    <h2 id="leftover-header" class="hidden">$ Leftover: $<span id="leftover-display">0</span></h2>
 </div>
 
+<!-- Main content -->
+<div id="page">
+    <div id="leftColumn">
+        
+        <button id="btn-income" class="projectButton hidden" onclick="showIncomeForm()">
+            Add Monthly Income
+            <div class="desc">Enter your monthly income amount</div>
+        </button>
+        
+        <div id="income-form">
+            <label>Monthly Income ($)</label>
+            <input type="number" id="income-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addIncome()">Add</button>
+                <button class="button2" onclick="hideIncomeForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <button id="btn-expense" class="projectButton hidden" onclick="showExpenseForm()">
+            Add Expense
+            <div class="desc">Track a monthly expense</div>
+        </button>
+        
+        <div id="expense-form">
+            <label>Amount ($)</label>
+            <input type="number" id="expense-amount" min="0" step="0.01">
+            <label>Type</label>
+            <select id="expense-type"></select>
+            <div class="form-buttons">
+                <button class="button2" onclick="addExpense()">Add</button>
+                <button class="button2" onclick="hideExpenseForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <b>Expenses</b>
+        <hr>
+        <div id="expense-list"></div>
+        
+        <br>
+        
+        <button id="btn-adjust" class="projectButton hidden" onclick="toggleAdjustMode()">
+            Adjust Expense
+            <div class="desc">Edit expense amounts</div>
+        </button>
+        
+        <button id="btn-savings" class="projectButton hidden" onclick="addSavings()">
+            Add Savings
+            <div class="desc">Add savings and emergency fund entries</div>
+        </button>
+        
+        <button id="btn-leftover" class="projectButton hidden" onclick="showLeftover()">
+            $ Leftover
+            <div class="desc">Calculate remaining funds after expenses</div>
+        </button>
+        
+    </div>
+</div>
+
+<!-- Enable buttons - bottom center stack -->
 <div id="enable-buttons">
-    <button id="btn-enable-budget" class="enable-btn" onclick="enableBudget()">
-        Enable Budget
-    </button>
-    
-    <button id="btn-enable-expenses" class="enable-btn hidden" onclick="enableExpenses()">
-        Enable Expenses
-    </button>
-    
-    <button id="btn-enable-internet" class="enable-btn hidden" onclick="enableInternet()">
-        Enable Internet Expense Type
-    </button>
-    
-    <button id="btn-enable-vehicular" class="enable-btn hidden" onclick="enableVehicular()">
-        Enable Vehicular Expenses
-    </button>
-    
-    <button id="btn-enable-adjust" class="enable-btn hidden" onclick="enableAdjust()">
-        Enable Adjust Expense
-    </button>
-    
-    <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">
-        Enable Add Savings
-    </button>
-    
-    <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">
-        Enable $ Leftover
-    </button>
+    <button id="btn-enable-budget" class="enable-btn" onclick="enableBudget()">Enable Budget</button>
+    <button id="btn-enable-expenses" class="enable-btn hidden" onclick="enableExpenses()">Enable Expenses</button>
+    <button id="btn-enable-internet" class="enable-btn hidden" onclick="enableInternet()">Enable Internet Expense Type</button>
+    <button id="btn-enable-vehicular" class="enable-btn hidden" onclick="enableVehicular()">Enable Vehicular Expenses</button>
+    <button id="btn-enable-adjust" class="enable-btn hidden" onclick="enableAdjust()">Enable Adjust Expense</button>
+    <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">Enable Add Savings</button>
+    <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
 </div>
 
 <script>
@@ -293,17 +381,24 @@ function saveGame() {
     }));
 }
 
+// Console readout updates
+function updateConsole(msg) {
+    document.getElementById('readout1').textContent = msg;
+}
+
 // Enable buttons
 function enableBudget() {
     state.budgetEnabled = true;
     saveGame();
     updateUI();
+    updateConsole('Budget enabled. Add your monthly income.');
 }
 
 function enableExpenses() {
     state.expensesEnabled = true;
     saveGame();
     updateUI();
+    updateConsole('Expenses enabled. Start tracking your spending.');
 }
 
 function enableInternet() {
@@ -313,6 +408,7 @@ function enableInternet() {
     }
     saveGame();
     updateUI();
+    updateConsole('Internet expense type unlocked.');
 }
 
 function enableVehicular() {
@@ -324,24 +420,28 @@ function enableVehicular() {
     });
     saveGame();
     updateUI();
+    updateConsole('Vehicular expenses unlocked.');
 }
 
 function enableAdjust() {
     state.adjustEnabled = true;
     saveGame();
     updateUI();
+    updateConsole('Expense adjustment enabled.');
 }
 
 function enableSavingsFeature() {
     state.savingsEnabled = true;
     saveGame();
     updateUI();
+    updateConsole('Savings feature enabled.');
 }
 
 function enableLeftoverFeature() {
     state.leftoverEnabled = true;
     saveGame();
     updateUI();
+    updateConsole('Leftover calculator enabled.');
 }
 
 // Income functions
@@ -366,6 +466,7 @@ function addIncome() {
         saveGame();
         updateUI();
         hideIncomeForm();
+        updateConsole('Monthly income set: $' + amount.toFixed(2));
     }
 }
 
@@ -404,6 +505,7 @@ function addExpense() {
         updateUI();
         hideExpenseForm();
         checkUnlocks();
+        updateConsole('Added expense: ' + type + ' $' + amount.toFixed(2));
     }
 }
 
@@ -414,7 +516,6 @@ function toggleAdjustMode() {
 }
 
 function addSavings() {
-    // Add savings and emergency fund as expense types
     if (!state.expenseTypes.includes('Savings')) {
         state.expenseTypes.push('Savings', 'Emergency Fund');
         state.unlockedTypes.add('Savings');
@@ -422,12 +523,14 @@ function addSavings() {
     }
     saveGame();
     showExpenseForm();
+    updateConsole('Savings and Emergency Fund types added.');
 }
 
 function showLeftover() {
     state.leftoverShown = true;
     saveGame();
     updateUI();
+    updateConsole('Leftover calculator active.');
 }
 
 function updateExpenseAmount(index, newAmount) {
@@ -478,15 +581,16 @@ function checkUnlocks() {
 
 // Update UI
 function updateUI() {
-    // Update stats
-    if (state.income > 0) {
-        document.getElementById('income-display').textContent = `Monthly Income: $${state.income.toFixed(2)}`;
-    }
+    // Update stats in top bar
+    document.getElementById('income-display').textContent = state.income.toFixed(2);
     
     if (state.leftoverShown && state.leftoverEnabled) {
         const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
         const leftover = state.income - totalExpenses;
-        document.getElementById('leftover-display').textContent = `$ Leftover: $${leftover.toFixed(2)}`;
+        document.getElementById('leftover-display').textContent = leftover.toFixed(2);
+        document.getElementById('leftover-header').classList.remove('hidden');
+    } else {
+        document.getElementById('leftover-header').classList.add('hidden');
     }
     
     // Update expense list
@@ -513,7 +617,7 @@ function updateUI() {
         listEl.appendChild(item);
     });
     
-    // Show/hide buttons based on state
+    // Show/hide main buttons based on state
     if (state.budgetEnabled) {
         document.getElementById('btn-enable-budget').classList.add('hidden');
         document.getElementById('btn-income').classList.remove('hidden');
