@@ -215,6 +215,12 @@
             font-size: 11px;
         }
         
+        .expense-item .actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
         .expense-item .amount-display {
             cursor: default;
         }
@@ -228,10 +234,20 @@
             border: 1px solid #000;
         }
         
-        .expense-item .edit-btn {
+        .expense-item .edit-btn,
+        .expense-item .delete-btn {
             font-size: 9px;
             padding: 1px 4px;
-            margin-left: 4px;
+        }
+        
+        .expense-item .delete-btn {
+            background: linear-gradient(to bottom, #ff6b6b, #cc0000);
+            color: white;
+            border-color: #990000;
+        }
+        
+        .expense-item .delete-btn:hover {
+            background: linear-gradient(to bottom, #ff8888, #dd2222);
         }
         
         /* Center column content */
@@ -566,6 +582,16 @@ function addExpense() {
     }
 }
 
+function deleteExpense(index) {
+    const expense = state.expenses[index];
+    if (confirm('Delete ' + expense.type + ' ($' + expense.amount.toFixed(2) + ')?')) {
+        state.expenses.splice(index, 1);
+        saveGame();
+        updateUI();
+        updateConsole('Deleted expense: ' + expense.type);
+    }
+}
+
 // ===== SAVINGS FUNCTIONS =====
 
 function showSavingsForm() {
@@ -676,7 +702,7 @@ function updateUI() {
             // This expense is being edited
             item.innerHTML = `
                 <span>${expense.type}</span>
-                <span>
+                <span class="actions">
                     $<input type="text" id="edit-input-${index}" class="edit-input" 
                            value="${expense.amount}" 
                            oninput="this.value = this.value.replace(/[^0-9.]/g, '')"
@@ -687,16 +713,22 @@ function updateUI() {
             `;
         } else {
             // Normal display
-            let amountHtml = `<span class="amount-display">$${expense.amount.toFixed(2)}</span>`;
+            let actionsHtml = '';
             
-            // If adjust is enabled, show Edit button
+            // Edit button (only if adjust is enabled)
             if (state.adjustEnabled) {
-                amountHtml += ` <button class="button2 edit-btn" onclick="startEditExpense(${index})">Edit</button>`;
+                actionsHtml += `<button class="button2 edit-btn" onclick="startEditExpense(${index})">Edit</button>`;
             }
+            
+            // Delete button (always present)
+            actionsHtml += `<button class="button2 delete-btn" onclick="deleteExpense(${index})" title="Delete">🗑</button>`;
             
             item.innerHTML = `
                 <span>${expense.type}</span>
-                <span>${amountHtml}</span>
+                <span class="actions">
+                    <span class="amount-display">$${expense.amount.toFixed(2)}</span>
+                    ${actionsHtml}
+                </span>
             `;
         }
         
