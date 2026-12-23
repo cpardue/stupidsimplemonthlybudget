@@ -168,7 +168,7 @@
         }
         
         /* Forms */
-        #expense-form, #income-form, #savings-form {
+        #expense-form, #income-form, #savings-form, #stupid-expense-form {
             display: none;
             margin-bottom: 8px;
             padding: 6px;
@@ -350,6 +350,23 @@
             </div>
         </div>
         
+        <!-- Add Stupid Expenses button + form (appears after Enable Add Stupid Expenses) -->
+        <button id="btn-stupid-expense" class="projectButton hidden" onclick="showStupidExpenseForm()">
+            Add Stupid Expenses
+            <div class="desc">Track those wasteful purchases</div>
+        </button>
+        
+        <div id="stupid-expense-form">
+            <label>Type (alphanumeric, max 45 chars)</label>
+            <input type="text" id="stupid-expense-type" maxlength="45" placeholder="Energy drinks, fashion, movies...">
+            <label>Amount ($)</label>
+            <input type="number" id="stupid-expense-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addStupidExpense()">Add</button>
+                <button class="button2" onclick="hideStupidExpenseForm()">Cancel</button>
+            </div>
+        </div>
+        
         <!-- Add Monthly Savings button + form (appears after Enable Add Savings) -->
         <button id="btn-savings" class="projectButton hidden" onclick="showSavingsForm()">
             Add Monthly Savings
@@ -397,6 +414,7 @@
             <button id="btn-enable-adjust" class="enable-btn hidden" onclick="enableAdjust()">Enable Adjust Expense</button>
             <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">Enable Add Savings</button>
             <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
+            <button id="btn-enable-stupid-expenses" class="enable-btn hidden" onclick="enableStupidExpenses()">Enable Add Stupid Expenses</button>
         </div>
     </div>
     
@@ -421,6 +439,7 @@ let state = {
     adjustEnabled: false,
     savingsEnabled: false,
     leftoverEnabled: false,
+    stupidExpensesEnabled: false,
     income: 0,
     expenses: [],
     savings: [],
@@ -442,6 +461,7 @@ function loadGame() {
         state.adjustEnabled = parsed.adjustEnabled || false;
         state.savingsEnabled = parsed.savingsEnabled || false;
         state.leftoverEnabled = parsed.leftoverEnabled || false;
+        state.stupidExpensesEnabled = parsed.stupidExpensesEnabled || false;
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
         state.savings = parsed.savings || [];
@@ -459,6 +479,7 @@ function saveGame() {
         adjustEnabled: state.adjustEnabled,
         savingsEnabled: state.savingsEnabled,
         leftoverEnabled: state.leftoverEnabled,
+        stupidExpensesEnabled: state.stupidExpensesEnabled,
         income: state.income,
         expenses: state.expenses,
         savings: state.savings,
@@ -530,6 +551,13 @@ function enableLeftoverFeature() {
     saveGame();
     updateUI();
     updateConsole('Leftover calculator active.');
+}
+
+function enableStupidExpenses() {
+    state.stupidExpensesEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Stupid expenses feature enabled. Track those wasteful purchases!');
 }
 
 // ===== INCOME FUNCTIONS =====
@@ -606,6 +634,40 @@ function deleteExpense(index) {
         saveGame();
         updateUI();
         updateConsole('Deleted expense: ' + expense.type);
+    }
+}
+
+// ===== STUPID EXPENSE FUNCTIONS =====
+
+function showStupidExpenseForm() {
+    document.getElementById('stupid-expense-form').style.display = 'block';
+    document.getElementById('btn-stupid-expense').classList.add('hidden');
+}
+
+function hideStupidExpenseForm() {
+    document.getElementById('stupid-expense-form').style.display = 'none';
+    document.getElementById('btn-stupid-expense').classList.remove('hidden');
+}
+
+function addStupidExpense() {
+    const typeInput = document.getElementById('stupid-expense-type').value.trim();
+    const amount = parseFloat(document.getElementById('stupid-expense-amount').value);
+    
+    // Validate: alphanumeric only, max 45 chars
+    if (!typeInput || !/^[a-zA-Z0-9\s]+$/.test(typeInput) || typeInput.length > 45) {
+        alert('Type must be alphanumeric (spaces allowed), max 45 characters.');
+        return;
+    }
+    
+    if (amount > 0 && typeInput) {
+        const displayType = '(Stupid Expense) ' + typeInput;
+        state.expenses.push({ type: displayType, amount });
+        saveGame();
+        updateUI();
+        hideStupidExpenseForm();
+        document.getElementById('stupid-expense-type').value = '';
+        document.getElementById('stupid-expense-amount').value = '';
+        updateConsole('Added stupid expense: ' + displayType + ' $' + amount.toFixed(2));
     }
 }
 
@@ -873,6 +935,14 @@ function updateUI() {
             document.getElementById('btn-enable-leftover').classList.remove('hidden');
         } else {
             document.getElementById('btn-enable-leftover').classList.add('hidden');
+        }
+        
+        // Enable Add Stupid Expenses button + the actual stupid expense button
+        if (!state.stupidExpensesEnabled) {
+            document.getElementById('btn-enable-stupid-expenses').classList.remove('hidden');
+        } else {
+            document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
+            document.getElementById('btn-stupid-expense').classList.remove('hidden');
         }
     }
 }
