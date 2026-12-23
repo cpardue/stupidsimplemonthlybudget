@@ -168,7 +168,7 @@
         }
         
         /* Forms */
-        #expense-form, #income-form {
+        #expense-form, #income-form, #savings-form {
             display: none;
             margin-bottom: 8px;
             padding: 6px;
@@ -209,17 +209,29 @@
         .expense-item {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             padding: 3px 0;
             border-bottom: 1px solid #eee;
             font-size: 11px;
         }
         
-        .expense-item input {
+        .expense-item .amount-display {
+            cursor: default;
+        }
+        
+        .expense-item input.edit-input {
             width: 70px;
             margin: 0;
             padding: 1px 3px;
             text-align: right;
             font-size: 11px;
+            border: 1px solid #000;
+        }
+        
+        .expense-item .edit-btn {
+            font-size: 9px;
+            padding: 1px 4px;
+            margin-left: 4px;
         }
         
         /* Center column content */
@@ -315,6 +327,26 @@
             </div>
         </div>
         
+        <!-- Add Savings button + form (appears after Enable Add Savings) -->
+        <button id="btn-savings" class="projectButton hidden" onclick="showSavingsForm()">
+            Add Savings
+            <div class="desc">Add a savings or emergency fund entry</div>
+        </button>
+        
+        <div id="savings-form">
+            <label>Amount ($)</label>
+            <input type="number" id="savings-amount" min="0" step="0.01">
+            <label>Type</label>
+            <select id="savings-type">
+                <option value="Savings">Savings</option>
+                <option value="Emergency Fund">Emergency Fund</option>
+            </select>
+            <div class="form-buttons">
+                <button class="button2" onclick="addSavingsEntry()">Add</button>
+                <button class="button2" onclick="hideSavingsForm()">Cancel</button>
+            </div>
+        </div>
+        
         <b>Expenses</b>
         <hr>
         <div id="expense-list"></div>
@@ -324,7 +356,7 @@
     <div id="centerColumn">
         <div id="investment-engine">
             <h3>Investment Engine</h3>
-            <p class="clean" style="font-size: 11px; color: #666;">Future feature placeholder</p>
+            <p style="font-size: 11px; color: #666;">Future feature placeholder</p>
         </div>
         
         <!-- Enable buttons always at bottom of center column -->
@@ -344,7 +376,7 @@
         <div id="retirement-projection">
             <h3>Retirement Projection</h3>
             <canvas id="projection-canvas"></canvas>
-            <p class="clean" style="font-size: 10px; color: #666; margin-top: 4px;">Future feature placeholder</p>
+            <p style="font-size: 10px; color: #666; margin-top: 4px;">Future feature placeholder</p>
         </div>
     </div>
     
@@ -364,8 +396,7 @@ let state = {
     expenses: [],
     expenseTypes: ['Rent', 'Utilities', 'Cell'],
     unlockedTypes: new Set(['Rent', 'Utilities', 'Cell']),
-    adjustMode: false,
-    leftoverShown: false
+    editingIndex: -1  // which expense is currently being edited (-1 = none)
 };
 
 // Load from localStorage
@@ -383,8 +414,6 @@ function loadGame() {
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
         state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
-        state.adjustMode = parsed.adjustMode || false;
-        state.leftoverShown = parsed.leftoverShown || false;
     }
 }
 
@@ -400,9 +429,7 @@ function saveGame() {
         leftoverEnabled: state.leftoverEnabled,
         income: state.income,
         expenses: state.expenses,
-        unlockedTypes: Array.from(state.unlockedTypes),
-        adjustMode: state.adjustMode,
-        leftoverShown: state.leftoverShown
+        unlockedTypes: Array.from(state.unlockedTypes)
     }));
 }
 
@@ -411,7 +438,8 @@ function updateConsole(msg) {
     document.getElementById('readout1').textContent = msg;
 }
 
-// Enable buttons
+// ===== ENABLE BUTTONS =====
+
 function enableBudget() {
     state.budgetEnabled = true;
     saveGame();
@@ -454,7 +482,7 @@ function enableAdjust() {
     state.adjustEnabled = true;
     saveGame();
     updateUI();
-    updateConsole('Expense adjustment enabled.');
+    updateConsole('Expense adjustment enabled. Click Edit on any expense to change its amount.');
 }
 
 function enableSavingsFeature() {
@@ -468,22 +496,23 @@ function enableLeftoverFeature() {
     state.leftoverEnabled = true;
     saveGame();
     updateUI();
-    updateConsole('Leftover calculator enabled.');
+    updateConsole('Leftover calculator active.');
 }
 
-// Income functions
+// ===== INCOME FUNCTIONS =====
+
 function showIncomeForm() {
     document.getElementById('income-form').style.display = 'block';
     document.getElementById('btn-income').classList.add('hidden');
+    // Pre-fill with existing income if any
+    if (state.income > 0) {
+        document.getElementById('income-amount').value = state.income;
+    }
 }
 
 function hideIncomeForm() {
     document.getElementById('income-form').style.display = 'none';
-    if (state.income > 0) {
-        document.getElementById('btn-income').classList.remove('hidden');
-    } else {
-        document.getElementById('btn-income').classList.add('hidden');
-    }
+    document.getElementById('btn-income').classList.remove('hidden');
 }
 
 function addIncome() {
@@ -497,7 +526,8 @@ function addIncome() {
     }
 }
 
-// Expense functions
+// ===== EXPENSE FUNCTIONS =====
+
 function showExpenseForm() {
     updateExpenseTypeDropdown();
     document.getElementById('expense-form').style.display = 'block';
@@ -536,49 +566,78 @@ function addExpense() {
     }
 }
 
-function toggleAdjustMode() {
-    state.adjustMode = !state.adjustMode;
-    saveGame();
-    updateUI();
+// ===== SAVINGS FUNCTIONS =====
+
+function showSavingsForm() {
+    document.getElementById('savings-form').style.display = 'block';
+    document.getElementById('btn-savings').classList.add('hidden');
 }
 
-function addSavings() {
-    if (!state.expenseTypes.includes('Savings')) {
-        state.expenseTypes.push('Savings', 'Emergency Fund');
-    }
-    state.unlockedTypes.add('Savings');
-    state.unlockedTypes.add('Emergency Fund');
-    saveGame();
-    showExpenseForm();
-    updateConsole('Savings and Emergency Fund types added.');
+function hideSavingsForm() {
+    document.getElementById('savings-form').style.display = 'none';
+    document.getElementById('btn-savings').classList.remove('hidden');
 }
 
-function showLeftover() {
-    state.leftoverShown = true;
-    saveGame();
-    updateUI();
-    updateConsole('Leftover calculator active.');
-}
-
-function updateExpenseAmount(index, newAmount) {
-    const amount = parseFloat(newAmount);
-    if (!isNaN(amount) && amount >= 0) {
-        state.expenses[index].amount = amount;
+function addSavingsEntry() {
+    const amount = parseFloat(document.getElementById('savings-amount').value);
+    const type = document.getElementById('savings-type').value;
+    
+    if (amount > 0 && type) {
+        state.expenses.push({ type, amount });
         saveGame();
         updateUI();
+        hideSavingsForm();
+        updateConsole('Added savings entry: ' + type + ' $' + amount.toFixed(2));
     }
 }
 
-// Check for unlocks
+// ===== ADJUST EXPENSE FUNCTIONS =====
+
+function startEditExpense(index) {
+    state.editingIndex = index;
+    updateUI();
+}
+
+function saveEditExpense(index) {
+    const input = document.getElementById('edit-input-' + index);
+    if (input) {
+        const amount = parseFloat(input.value);
+        if (!isNaN(amount) && amount >= 0) {
+            state.expenses[index].amount = amount;
+            saveGame();
+            updateConsole('Updated ' + state.expenses[index].type + ': $' + amount.toFixed(2));
+        }
+    }
+    state.editingIndex = -1;
+    updateUI();
+}
+
+function cancelEditExpense() {
+    state.editingIndex = -1;
+    updateUI();
+}
+
+// ===== LEFTOVER CALCULATION =====
+
+function calculateLeftover() {
+    if (!state.leftoverEnabled) return null;
+    const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
+    return state.income - totalExpenses;
+}
+
+// ===== CHECK FOR UNLOCKS =====
+
 function checkUnlocks() {
     const addedTypes = new Set(state.expenses.map(e => e.type));
     
+    // Check if all initial types (Rent, Utilities, Cell) are added
     const hasInitial = ['Rent', 'Utilities', 'Cell'].every(t => addedTypes.has(t));
     if (hasInitial && state.internetEnabled && !state.unlockedTypes.has('Internet')) {
         state.unlockedTypes.add('Internet');
         saveGame();
     }
     
+    // Check if Internet is added and vehicular is enabled
     if (addedTypes.has('Internet') && state.vehicularEnabled) {
         ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
             if (!state.expenseTypes.includes(t)) {
@@ -588,63 +647,75 @@ function checkUnlocks() {
         });
     }
     
-    const hasCar = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
-    if (hasCar) {
-        if (state.adjustEnabled) {
-            document.getElementById('btn-adjust').classList.remove('hidden');
-        }
-        if (state.savingsEnabled) {
-            document.getElementById('btn-savings').classList.remove('hidden');
-        }
-        if (state.leftoverEnabled) {
-            document.getElementById('btn-leftover').classList.remove('hidden');
-        }
-    }
-    
     saveGame();
 }
 
-// Update UI
+// ===== UPDATE UI =====
+
 function updateUI() {
+    // Update income display
     document.getElementById('income-display').textContent = state.income.toFixed(2);
     
-    if (state.leftoverShown && state.leftoverEnabled) {
-        const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
-        const leftover = state.income - totalExpenses;
+    // Update leftover display - ALWAYS recalculates when enabled
+    if (state.leftoverEnabled) {
+        const leftover = calculateLeftover();
         document.getElementById('leftover-display').textContent = leftover.toFixed(2);
         document.getElementById('leftover-header').classList.remove('hidden');
     } else {
         document.getElementById('leftover-header').classList.add('hidden');
     }
     
+    // Update expense list
     const listEl = document.getElementById('expense-list');
     listEl.innerHTML = '';
     state.expenses.forEach((expense, index) => {
         const item = document.createElement('div');
         item.className = 'expense-item';
         
-        if (state.adjustMode && state.adjustEnabled) {
+        if (state.editingIndex === index) {
+            // This expense is being edited
             item.innerHTML = `
                 <span>${expense.type}</span>
-                <input type="number" value="${expense.amount}" min="0" step="0.01" 
-                       onchange="updateExpenseAmount(${index}, this.value)"
-                       oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                <span>
+                    $<input type="text" id="edit-input-${index}" class="edit-input" 
+                           value="${expense.amount}" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')"
+                           onkeydown="if(event.key==='Enter')saveEditExpense(${index});if(event.key==='Escape')cancelEditExpense();">
+                    <button class="button2 edit-btn" onclick="saveEditExpense(${index})">Save</button>
+                    <button class="button2 edit-btn" onclick="cancelEditExpense()">Cancel</button>
+                </span>
             `;
         } else {
+            // Normal display
+            let amountHtml = `<span class="amount-display">$${expense.amount.toFixed(2)}</span>`;
+            
+            // If adjust is enabled, show Edit button
+            if (state.adjustEnabled) {
+                amountHtml += ` <button class="button2 edit-btn" onclick="startEditExpense(${index})">Edit</button>`;
+            }
+            
             item.innerHTML = `
                 <span>${expense.type}</span>
-                <span>$${expense.amount.toFixed(2)}</span>
+                <span>${amountHtml}</span>
             `;
         }
         
         listEl.appendChild(item);
     });
     
+    // Focus the edit input if editing
+    if (state.editingIndex >= 0) {
+        const input = document.getElementById('edit-input-' + state.editingIndex);
+        if (input) input.focus();
+    }
+    
+    // Show/hide Enable Budget button and income button
     if (state.budgetEnabled) {
         document.getElementById('btn-enable-budget').classList.add('hidden');
         document.getElementById('btn-income').classList.remove('hidden');
     }
     
+    // Show/hide Enable Expenses button and expense button
     if (state.income > 0 && !state.expensesEnabled) {
         document.getElementById('btn-enable-expenses').classList.remove('hidden');
     } else if (state.expensesEnabled) {
@@ -652,6 +723,7 @@ function updateUI() {
         document.getElementById('btn-expense').classList.remove('hidden');
     }
     
+    // Show/hide Enable Internet button
     const addedTypes = new Set(state.expenses.map(e => e.type));
     const hasInitial = ['Rent', 'Utilities', 'Cell'].every(t => addedTypes.has(t));
     
@@ -661,26 +733,32 @@ function updateUI() {
         document.getElementById('btn-enable-internet').classList.add('hidden');
     }
     
+    // Show/hide Enable Vehicular button
     if (addedTypes.has('Internet') && !state.vehicularEnabled) {
         document.getElementById('btn-enable-vehicular').classList.remove('hidden');
     } else if (state.vehicularEnabled) {
         document.getElementById('btn-enable-vehicular').classList.add('hidden');
     }
     
+    // Show/hide Adjust, Savings, Leftover enable buttons and their feature buttons
     const hasCar = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
     if (hasCar) {
+        // Enable Adjust Expense button
         if (!state.adjustEnabled) {
             document.getElementById('btn-enable-adjust').classList.remove('hidden');
         } else {
             document.getElementById('btn-enable-adjust').classList.add('hidden');
         }
         
+        // Enable Add Savings button + the actual savings button
         if (!state.savingsEnabled) {
             document.getElementById('btn-enable-savings').classList.remove('hidden');
         } else {
             document.getElementById('btn-enable-savings').classList.add('hidden');
+            document.getElementById('btn-savings').classList.remove('hidden');
         }
         
+        // Enable $ Leftover button
         if (!state.leftoverEnabled) {
             document.getElementById('btn-enable-leftover').classList.remove('hidden');
         } else {
@@ -689,7 +767,8 @@ function updateUI() {
     }
 }
 
-// Initialize
+// ===== INITIALIZE =====
+
 function init() {
     loadGame();
     updateUI();
