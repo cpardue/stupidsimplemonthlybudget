@@ -403,9 +403,11 @@ function enableExpenses() {
 
 function enableInternet() {
     state.internetEnabled = true;
-    if (!state.unlockedTypes.has('Internet')) {
-        state.unlockedTypes.add('Internet');
+    // Add Internet to BOTH expenseTypes and unlockedTypes
+    if (!state.expenseTypes.includes('Internet')) {
+        state.expenseTypes.push('Internet');
     }
+    state.unlockedTypes.add('Internet');
     saveGame();
     updateUI();
     updateConsole('Internet expense type unlocked.');
@@ -413,10 +415,12 @@ function enableInternet() {
 
 function enableVehicular() {
     state.vehicularEnabled = true;
+    // Add vehicular types to BOTH arrays
     ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
         if (!state.expenseTypes.includes(t)) {
             state.expenseTypes.push(t);
         }
+        state.unlockedTypes.add(t);
     });
     saveGame();
     updateUI();
@@ -485,6 +489,7 @@ function hideExpenseForm() {
 function updateExpenseTypeDropdown() {
     const select = document.getElementById('expense-type');
     select.innerHTML = '';
+    // Show all types that are in expenseTypes AND unlocked
     state.expenseTypes.forEach(type => {
         if (state.unlockedTypes.has(type)) {
             const option = document.createElement('option');
@@ -516,11 +521,12 @@ function toggleAdjustMode() {
 }
 
 function addSavings() {
+    // Add savings and emergency fund to BOTH arrays
     if (!state.expenseTypes.includes('Savings')) {
         state.expenseTypes.push('Savings', 'Emergency Fund');
-        state.unlockedTypes.add('Savings');
-        state.unlockedTypes.add('Emergency Fund');
     }
+    state.unlockedTypes.add('Savings');
+    state.unlockedTypes.add('Emergency Fund');
     saveGame();
     showExpenseForm();
     updateConsole('Savings and Emergency Fund types added.');
@@ -559,6 +565,7 @@ function checkUnlocks() {
             if (!state.expenseTypes.includes(t)) {
                 state.expenseTypes.push(t);
             }
+            state.unlockedTypes.add(t);
         });
     }
     
