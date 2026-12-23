@@ -69,6 +69,18 @@
             margin-top: 2px;
         }
         
+        .enable-btn {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: auto;
+            padding: 12px 24px;
+            border: 2px solid #000;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
         #expense-form, #income-form {
             display: none;
             margin-bottom: 12px;
@@ -134,7 +146,11 @@
 <div id="game">
     <h1>Stupid Simple Monthly Budget</h1>
     
-    <button id="btn-income" class="unlock-btn" onclick="showIncomeForm()">
+    <button id="btn-enable-budget" class="enable-btn" onclick="enableBudget()">
+        Enable Budget
+    </button>
+    
+    <button id="btn-income" class="unlock-btn hidden" onclick="showIncomeForm()">
         Add Monthly Income
         <div class="desc">Enter your monthly income amount</div>
     </button>
@@ -147,6 +163,10 @@
             <button onclick="hideIncomeForm()">Cancel</button>
         </div>
     </div>
+    
+    <button id="btn-enable-expenses" class="enable-btn hidden" onclick="enableExpenses()">
+        Enable Expenses
+    </button>
     
     <button id="btn-expense" class="unlock-btn hidden" onclick="showExpenseForm()">
         Add Expense
@@ -185,6 +205,8 @@
 <script>
 // Game state
 let state = {
+    budgetEnabled: false,
+    expensesEnabled: false,
     income: 0,
     expenses: [],
     expenseTypes: ['Rent', 'Utilities', 'Cell'],
@@ -198,6 +220,8 @@ function loadGame() {
     const saved = localStorage.getItem('budgetGame');
     if (saved) {
         const parsed = JSON.parse(saved);
+        state.budgetEnabled = parsed.budgetEnabled || false;
+        state.expensesEnabled = parsed.expensesEnabled || false;
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
         state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
@@ -209,12 +233,27 @@ function loadGame() {
 // Save to localStorage
 function saveGame() {
     localStorage.setItem('budgetGame', JSON.stringify({
+        budgetEnabled: state.budgetEnabled,
+        expensesEnabled: state.expensesEnabled,
         income: state.income,
         expenses: state.expenses,
         unlockedTypes: Array.from(state.unlockedTypes),
         adjustMode: state.adjustMode,
         leftoverShown: state.leftoverShown
     }));
+}
+
+// Enable buttons
+function enableBudget() {
+    state.budgetEnabled = true;
+    saveGame();
+    updateUI();
+}
+
+function enableExpenses() {
+    state.expensesEnabled = true;
+    saveGame();
+    updateUI();
 }
 
 // Income functions
@@ -239,7 +278,6 @@ function addIncome() {
         saveGame();
         updateUI();
         hideIncomeForm();
-        document.getElementById('btn-expense').classList.remove('hidden');
     }
 }
 
@@ -382,8 +420,16 @@ function updateUI() {
     });
     
     // Show/hide buttons based on state
-    if (state.income > 0) {
-        document.getElementById('btn-income').classList.add('hidden');
+    if (state.budgetEnabled) {
+        document.getElementById('btn-enable-budget').classList.add('hidden');
+        document.getElementById('btn-income').classList.remove('hidden');
+    }
+    
+    if (state.income > 0 && state.expensesEnabled) {
+        document.getElementById('btn-enable-expenses').classList.add('hidden');
+        document.getElementById('btn-expense').classList.remove('hidden');
+    } else if (state.income > 0 && !state.expensesEnabled) {
+        document.getElementById('btn-enable-expenses').classList.remove('hidden');
     }
 }
 
@@ -391,11 +437,6 @@ function updateUI() {
 function init() {
     loadGame();
     updateUI();
-    
-    if (state.income > 0) {
-        document.getElementById('btn-expense').classList.remove('hidden');
-    }
-    
     checkUnlocks();
 }
 
