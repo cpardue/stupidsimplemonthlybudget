@@ -13,14 +13,15 @@
             background: #fff;
             color: #000;
             line-height: 1.4;
+            padding: 8px;
         }
         
         /* Black console header - like Paperclips */
         #consoleDiv {
-            float: left;
             background: black;
             width: 100%;
             padding: 4px 8px;
+            margin-bottom: 8px;
         }
         
         #consoleDiv p {
@@ -36,11 +37,11 @@
         
         /* Top stats bar */
         #topDiv {
-            float: left;
             width: 100%;
             padding: 4px 8px;
             background: #f0f0f0;
             border-bottom: 1px solid #ccc;
+            margin-bottom: 8px;
         }
         
         #topDiv h2 {
@@ -50,23 +51,33 @@
             margin: 4px 0;
         }
         
-        /* Main content area - compact columns */
-        #page {
-            float: left;
-            width: 100%;
-            padding: 8px;
+        /* Three column layout - compact, top-left */
+        #columns {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
         }
         
         #leftColumn {
-            float: left;
             width: 275px;
+            flex-shrink: 0;
+        }
+        
+        #centerColumn {
+            width: 275px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #rightColumn {
+            width: 320px;
+            flex-shrink: 0;
         }
         
         /* Buttons - tiny, like Paperclips .button2 */
         .button2 {
             border: 1px solid #1a1a1a;
-            background: -webkit-linear-gradient(top, #ffffff, #888888);
-            background: -moz-linear-gradient(top, #ffffff, #888888);
             background: linear-gradient(to bottom, #ffffff, #888888);
             padding: 2px 4px;
             border-radius: 2px;
@@ -89,17 +100,12 @@
             color: #444444;
         }
         
-        .button2:disabled {
-            opacity: 0.6;
-            border: 1px solid #ffffff;
-        }
-        
         /* Large project-style buttons for unlocks */
         .projectButton {
             border-radius: 0px;
             display: block;
             height: 40px;
-            width: 275px;
+            width: 100%;
             background: #c8c8c8;
             border: 1px solid rgba(0, 0, 0, 1);
             outline: none;
@@ -125,22 +131,15 @@
             color: #444;
         }
         
-        /* Enable buttons - bottom center stack */
+        /* Enable buttons - at bottom of center column */
         #enable-buttons {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            align-items: center;
-            z-index: 100;
+            margin-top: auto;
+            padding-top: 20px;
         }
         
         .enable-btn {
             border-radius: 0px;
-            width: 220px;
+            width: 100%;
             background: #c8c8c8;
             border: 2px solid #000;
             font-size: 12px;
@@ -148,6 +147,7 @@
             font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             cursor: pointer;
             padding: 6px 12px;
+            margin-bottom: 4px;
         }
         
         .enable-btn:hover {
@@ -222,12 +222,36 @@
             font-size: 11px;
         }
         
-        /* Clean text paragraphs */
-        p.clean {
-            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-            font-size: 11px;
-            margin-bottom: 0;
-            margin-top: 1px;
+        /* Center column content */
+        #investment-engine {
+            border: 1px solid grey;
+            padding: 8px;
+            margin-bottom: 10px;
+        }
+        
+        #investment-engine h3 {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        /* Right column - retirement projection */
+        #retirement-projection {
+            border: 1px solid grey;
+            padding: 8px;
+        }
+        
+        #retirement-projection h3 {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        #projection-canvas {
+            width: 100%;
+            height: 200px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
         }
         
         .hidden { display: none !important; }
@@ -256,10 +280,11 @@
     <h2 id="leftover-header" class="hidden">$ Leftover: $<span id="leftover-display">0</span></h2>
 </div>
 
-<!-- Main content -->
-<div id="page">
+<!-- Three column layout -->
+<div id="columns">
+    
+    <!-- LEFT COLUMN: Expenses -->
     <div id="leftColumn">
-        
         <button id="btn-income" class="projectButton hidden" onclick="showIncomeForm()">
             Add Monthly Income
             <div class="desc">Enter your monthly income amount</div>
@@ -293,36 +318,36 @@
         <b>Expenses</b>
         <hr>
         <div id="expense-list"></div>
-        
-        <br>
-        
-        <button id="btn-adjust" class="projectButton hidden" onclick="toggleAdjustMode()">
-            Adjust Expense
-            <div class="desc">Edit expense amounts</div>
-        </button>
-        
-        <button id="btn-savings" class="projectButton hidden" onclick="addSavings()">
-            Add Savings
-            <div class="desc">Add savings and emergency fund entries</div>
-        </button>
-        
-        <button id="btn-leftover" class="projectButton hidden" onclick="showLeftover()">
-            $ Leftover
-            <div class="desc">Calculate remaining funds after expenses</div>
-        </button>
-        
     </div>
-</div>
-
-<!-- Enable buttons - bottom center stack -->
-<div id="enable-buttons">
-    <button id="btn-enable-budget" class="enable-btn" onclick="enableBudget()">Enable Budget</button>
-    <button id="btn-enable-expenses" class="enable-btn hidden" onclick="enableExpenses()">Enable Expenses</button>
-    <button id="btn-enable-internet" class="enable-btn hidden" onclick="enableInternet()">Enable Internet Expense Type</button>
-    <button id="btn-enable-vehicular" class="enable-btn hidden" onclick="enableVehicular()">Enable Vehicular Expenses</button>
-    <button id="btn-enable-adjust" class="enable-btn hidden" onclick="enableAdjust()">Enable Adjust Expense</button>
-    <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">Enable Add Savings</button>
-    <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
+    
+    <!-- CENTER COLUMN: Investment Engine + Enable Buttons -->
+    <div id="centerColumn">
+        <div id="investment-engine">
+            <h3>Investment Engine</h3>
+            <p class="clean" style="font-size: 11px; color: #666;">Future feature placeholder</p>
+        </div>
+        
+        <!-- Enable buttons always at bottom of center column -->
+        <div id="enable-buttons">
+            <button id="btn-enable-budget" class="enable-btn" onclick="enableBudget()">Enable Budget</button>
+            <button id="btn-enable-expenses" class="enable-btn hidden" onclick="enableExpenses()">Enable Expenses</button>
+            <button id="btn-enable-internet" class="enable-btn hidden" onclick="enableInternet()">Enable Internet Expense Type</button>
+            <button id="btn-enable-vehicular" class="enable-btn hidden" onclick="enableVehicular()">Enable Vehicular Expenses</button>
+            <button id="btn-enable-adjust" class="enable-btn hidden" onclick="enableAdjust()">Enable Adjust Expense</button>
+            <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">Enable Add Savings</button>
+            <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
+        </div>
+    </div>
+    
+    <!-- RIGHT COLUMN: Retirement Projection -->
+    <div id="rightColumn">
+        <div id="retirement-projection">
+            <h3>Retirement Projection</h3>
+            <canvas id="projection-canvas"></canvas>
+            <p class="clean" style="font-size: 10px; color: #666; margin-top: 4px;">Future feature placeholder</p>
+        </div>
+    </div>
+    
 </div>
 
 <script>
@@ -403,7 +428,6 @@ function enableExpenses() {
 
 function enableInternet() {
     state.internetEnabled = true;
-    // Add Internet to BOTH expenseTypes and unlockedTypes
     if (!state.expenseTypes.includes('Internet')) {
         state.expenseTypes.push('Internet');
     }
@@ -415,7 +439,6 @@ function enableInternet() {
 
 function enableVehicular() {
     state.vehicularEnabled = true;
-    // Add vehicular types to BOTH arrays
     ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
         if (!state.expenseTypes.includes(t)) {
             state.expenseTypes.push(t);
@@ -489,7 +512,6 @@ function hideExpenseForm() {
 function updateExpenseTypeDropdown() {
     const select = document.getElementById('expense-type');
     select.innerHTML = '';
-    // Show all types that are in expenseTypes AND unlocked
     state.expenseTypes.forEach(type => {
         if (state.unlockedTypes.has(type)) {
             const option = document.createElement('option');
@@ -521,7 +543,6 @@ function toggleAdjustMode() {
 }
 
 function addSavings() {
-    // Add savings and emergency fund to BOTH arrays
     if (!state.expenseTypes.includes('Savings')) {
         state.expenseTypes.push('Savings', 'Emergency Fund');
     }
@@ -552,14 +573,12 @@ function updateExpenseAmount(index, newAmount) {
 function checkUnlocks() {
     const addedTypes = new Set(state.expenses.map(e => e.type));
     
-    // Check if all initial types (Rent, Utilities, Cell) are added
     const hasInitial = ['Rent', 'Utilities', 'Cell'].every(t => addedTypes.has(t));
     if (hasInitial && state.internetEnabled && !state.unlockedTypes.has('Internet')) {
         state.unlockedTypes.add('Internet');
         saveGame();
     }
     
-    // Check if Internet is added and vehicular is enabled
     if (addedTypes.has('Internet') && state.vehicularEnabled) {
         ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
             if (!state.expenseTypes.includes(t)) {
@@ -569,7 +588,6 @@ function checkUnlocks() {
         });
     }
     
-    // Check if all car-related are added
     const hasCar = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
     if (hasCar) {
         if (state.adjustEnabled) {
@@ -588,7 +606,6 @@ function checkUnlocks() {
 
 // Update UI
 function updateUI() {
-    // Update stats in top bar
     document.getElementById('income-display').textContent = state.income.toFixed(2);
     
     if (state.leftoverShown && state.leftoverEnabled) {
@@ -600,7 +617,6 @@ function updateUI() {
         document.getElementById('leftover-header').classList.add('hidden');
     }
     
-    // Update expense list
     const listEl = document.getElementById('expense-list');
     listEl.innerHTML = '';
     state.expenses.forEach((expense, index) => {
@@ -624,7 +640,6 @@ function updateUI() {
         listEl.appendChild(item);
     });
     
-    // Show/hide main buttons based on state
     if (state.budgetEnabled) {
         document.getElementById('btn-enable-budget').classList.add('hidden');
         document.getElementById('btn-income').classList.remove('hidden');
