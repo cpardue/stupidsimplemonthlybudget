@@ -422,7 +422,7 @@
         
         <!-- Add Monthly Savings button + form (appears after Enable Add Savings) -->
         <button id="btn-savings" class="projectButton hidden" onclick="showSavingsForm()">
-            Add Monthly Savings
+            Add/Edit Monthly Savings
             <div class="desc">Add a monthly savings or emergency fund entry</div>
         </button>
         
@@ -691,7 +691,7 @@ function enableExpenseCategories() {
     state.expenseCategoriesEnabled = true;
     // Retroactively prepend (Mandatory) to all non-Stupid expenses
     state.expenses.forEach(expense => {
-        if (!expense.type.startsWith('(Stupid Expense)') && !expense.type.startsWith('(Mandatory)')) {
+        if (!expense.type.startsWith('(Stupid)') && !expense.type.startsWith('(Stupid Expense)') && !expense.type.startsWith('(Mandatory)')) {
             expense.type = '(Mandatory) ' + expense.type;
         }
     });
@@ -827,7 +827,7 @@ function addStupidExpense() {
     }
     
     if (amount > 0 && typeInput) {
-        const displayType = '(Stupid Expense) ' + typeInput;
+        const displayType = '(Stupid) ' + typeInput;
         state.expenses.push({ type: displayType, amount });
         saveGame();
         updateUI();
@@ -1327,7 +1327,7 @@ function updateUI() {
     }
     
     // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
-    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid Expense)')).length;
+    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
     if (stupidExpenseCount >= 3 && !state.expenseCategoriesEnabled) {
         document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
     } else if (state.expenseCategoriesEnabled) {
@@ -1350,7 +1350,7 @@ function updateUI() {
     // Show/hide Enable Retirement Projection Engine button (unlocks when 3 custom + 5 stupid expenses)
     if (state.customMandatoryEnabled && !state.retirementEnabled) {
         const customExpenseCount = state.expenses.filter(e => e.type.startsWith('(Mandatory)')).length;
-        const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid Expense)')).length;
+        const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
         
         if (customExpenseCount >= 3 && stupidExpenseCount >= 5) {
             document.getElementById('btn-enable-retirement').classList.remove('hidden');
