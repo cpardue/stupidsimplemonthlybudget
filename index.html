@@ -168,7 +168,7 @@
         }
         
         /* Forms */
-        #expense-form, #income-form, #savings-form, #stupid-expense-form, #current-savings-form {
+        #expense-form, #income-form, #savings-form, #stupid-expense-form, #current-savings-form, #custom-expense-form {
             display: none;
             margin-bottom: 8px;
             padding: 6px;
@@ -350,6 +350,18 @@
             </div>
         </div>
         
+        <!-- Custom Mandatory Expense form (appears after Enable Custom Mandatory Expenses) -->
+        <div id="custom-expense-form">
+            <label>Type (alphanumeric, max 45 chars)</label>
+            <input type="text" id="custom-expense-type" maxlength="45" placeholder="My custom expense...">
+            <label>Amount ($)</label>
+            <input type="number" id="custom-expense-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addCustomExpense()">Add</button>
+                <button class="button2" onclick="hideCustomExpenseForm()">Cancel</button>
+            </div>
+        </div>
+        
         <!-- Add Stupid Expenses button + form (appears after Enable Add Stupid Expenses) -->
         <button id="btn-stupid-expense" class="projectButton hidden" onclick="showStupidExpenseForm()">
             Add Stupid Expenses
@@ -435,6 +447,8 @@
             <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
             <button id="btn-enable-stupid-expenses" class="enable-btn hidden" onclick="enableStupidExpenses()">Enable Add Stupid Expenses</button>
             <button id="btn-enable-current-savings" class="enable-btn hidden" onclick="enableCurrentSavings()">Enable Add/Edit Current Savings</button>
+            <button id="btn-enable-expense-categories" class="enable-btn hidden" onclick="enableExpenseCategories()">Enable Expense Categories</button>
+            <button id="btn-enable-custom-mandatory" class="enable-btn hidden" onclick="enableCustomMandatory()">Enable Custom Mandatory Expenses</button>
         </div>
     </div>
     
@@ -462,6 +476,8 @@ let state = {
     stupidExpensesEnabled: false,
     currentSavingsEnabled: false,
     currentSavings: 0,
+    expenseCategoriesEnabled: false,
+    customMandatoryEnabled: false,
     income: 0,
     expenses: [],
     savings: [],
@@ -486,6 +502,8 @@ function loadGame() {
         state.stupidExpensesEnabled = parsed.stupidExpensesEnabled || false;
         state.currentSavingsEnabled = parsed.currentSavingsEnabled || false;
         state.currentSavings = parsed.currentSavings || 0;
+        state.expenseCategoriesEnabled = parsed.expenseCategoriesEnabled || false;
+        state.customMandatoryEnabled = parsed.customMandatoryEnabled || false;
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
         state.savings = parsed.savings || [];
@@ -506,6 +524,8 @@ function saveGame() {
         stupidExpensesEnabled: state.stupidExpensesEnabled,
         currentSavingsEnabled: state.currentSavingsEnabled,
         currentSavings: state.currentSavings,
+        expenseCategoriesEnabled: state.expenseCategoriesEnabled,
+        customMandatoryEnabled: state.customMandatoryEnabled,
         income: state.income,
         expenses: state.expenses,
         savings: state.savings,
@@ -593,6 +613,32 @@ function enableCurrentSavings() {
     updateConsole('Current savings tracking enabled. Set your total current savings balance.');
 }
 
+function enableExpenseCategories() {
+    state.expenseCategoriesEnabled = true;
+    // Retroactively prepend (Mandatory) to all non-Stupid expenses
+    state.expenses.forEach(expense => {
+        if (!expense.type.startsWith('(Stupid Expense)') && !expense.type.startsWith('(Mandatory)')) {
+            expense.type = '(Mandatory) ' + expense.type;
+        }
+    });
+    saveGame();
+    updateUI();
+    updateConsole('Expense categories enabled. Mandatory expenses now labeled.');
+}
+
+function enableCustomMandatory() {
+    state.customMandatoryEnabled = true;
+    // Change the Add Expense button to Add Custom Expense
+    const btnExpense = document.getElementById('btn-expense');
+    btnExpense.innerHTML = `
+        Add Custom Expense
+        <div class="desc">Track a custom monthly expense</div>
+    `;
+    saveGame();
+    updateUI();
+    updateConsole('Custom mandatory expenses enabled. Add expenses with custom names.');
+}
+
 // ===== INCOME FUNCTIONS =====
 
 function showIncomeForm() {
@@ -623,6 +669,12 @@ function addIncome() {
 // ===== EXPENSE FUNCTIONS =====
 
 function showExpenseForm() {
+    if (state.customMandatoryEnabled) {
+        // Custom mandatory mode: show the custom expense form instead of dropdown
+        document.getElementById('custom-expense-form').style.display = 'block';
+        document.getElementById('btn-expense').classList.add('hidden');
+        return;
+    }
     updateExpenseTypeDropdown();
     document.getElementById('expense-form').style.display = 'block';
     document.getElementById('btn-expense').classList.add('hidden');
@@ -736,6 +788,40 @@ function deleteSavingsEntry(index) {
         saveGame();
         updateUI();
         updateConsole('Deleted savings entry: ' + entry.type);
+    }
+}
+
+// ===== CUSTOM MANDATORY EXPENSE FUNCTIONS =====
+
+function showCustomExpenseForm() {
+    document.getElementById('custom-expense-form').style.display = 'block';
+    document.getElementById('btn-expense').classList.add('hidden');
+}
+
+function hideCustomExpenseForm() {
+    document.getElementById('custom-expense-form').style.display = 'none';
+    document.getElementById('btn-expense').classList.remove('hidden');
+}
+
+function addCustomExpense() {
+    const typeInput = document.getElementById('custom-expense-type').value.trim();
+    const amount = parseFloat(document.getElementById('custom-expense-amount').value);
+    
+    // Validate: alphanumeric only, max 45 chars
+    if (!typeInput || !/^[a-zA-Z0-9\s]+$/.test(typeInput) || typeInput.length > 45) {
+        alert('Type must be alphanumeric (spaces allowed), max 45 characters.');
+        return;
+    }
+    
+    if (amount > 0 && typeInput) {
+        const displayType = '(Mandatory) ' + typeInput;
+        state.expenses.push({ type: displayType, amount });
+        saveGame();
+        updateUI();
+        hideCustomExpenseForm();
+        document.getElementById('custom-expense-type').value = '';
+        document.getElementById('custom-expense-amount').value = '';
+        updateConsole('Added custom mandatory expense: ' + displayType + ' $' + amount.toFixed(2));
     }
 }
 
@@ -949,6 +1035,17 @@ function updateUI() {
         document.getElementById('btn-income').classList.remove('hidden');
     }
     
+    // Update Add Expense button label if custom mandatory is enabled (persists across reloads)
+    if (state.customMandatoryEnabled) {
+        const btnExpense = document.getElementById('btn-expense');
+        if (!btnExpense.innerHTML.includes('Add Custom Expense')) {
+            btnExpense.innerHTML = `
+                Add Custom Expense
+                <div class="desc">Track a custom monthly expense</div>
+            `;
+        }
+    }
+    
     // Show/hide Enable Expenses button and expense button
     if (state.income > 0 && !state.expensesEnabled) {
         document.getElementById('btn-enable-expenses').classList.remove('hidden');
@@ -1018,6 +1115,27 @@ function updateUI() {
         document.getElementById('btn-current-savings').classList.remove('hidden');
         document.getElementById('current-savings-display').classList.remove('hidden');
         document.getElementById('current-savings-amount').textContent = state.currentSavings.toFixed(2);
+    }
+    
+    // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
+    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid Expense)')).length;
+    if (stupidExpenseCount >= 3 && !state.expenseCategoriesEnabled) {
+        document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
+    } else if (state.expenseCategoriesEnabled) {
+        document.getElementById('btn-enable-expense-categories').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Custom Mandatory Expenses button (unlocks when all unlocked types have at least one entry)
+    if (state.expenseCategoriesEnabled && !state.customMandatoryEnabled) {
+        const addedTypes = new Set(state.expenses.map(e => e.type));
+        const hasAllUnlocked = state.expenseTypes.every(type => 
+            Array.from(addedTypes).some(t => t.includes(type))
+        );
+        if (hasAllUnlocked) {
+            document.getElementById('btn-enable-custom-mandatory').classList.remove('hidden');
+        }
+    } else if (state.customMandatoryEnabled) {
+        document.getElementById('btn-enable-custom-mandatory').classList.add('hidden');
     }
 }
 
