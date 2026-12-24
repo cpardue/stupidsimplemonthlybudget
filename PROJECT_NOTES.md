@@ -27,7 +27,7 @@
 [Three Columns:]
   LEFT:    Add/Edit Income | Add Expense | Add Stupid Expenses | Add Monthly Savings | Expenses List | Savings List | Current Savings display + button
   CENTER:  Budget Sandbox (planning section, PLANNED) + Enable Buttons (always at bottom)
-  RIGHT:   Retirement Projection (placeholder canvas)
+  RIGHT:   Retirement Projection Engine (calculator form + result + line graph)
 ```
 
 ### Progression System (Complete)
@@ -49,6 +49,8 @@
 12. **Click Enable Expense Categories →** All non-Stupid expenses get "(Mandatory)" prefix prepended
 13. **If user has added at least one of each currently unlocked expense type →** "Enable Custom Mandatory Expenses" button appears
 14. **Click Enable Custom Mandatory Expenses →** "Add Expense" button becomes "Add Custom Expense", dropdown replaced with free-text input, custom expenses get "(Mandatory)" prefix
+15. **Add 3 custom expenses + 5 stupid expenses →** "Enable Retirement Projection Engine" button appears
+16. **Click Enable Retirement Projection Engine →** Calculator form appears in right column
 
 ### Features Implemented
 
@@ -71,12 +73,12 @@
 - Added to end of Expenses section (not Savings)
 - Full edit/delete support
 
-#### Expense Categories (NEW)
+#### Expense Categories
 - Unlocks when user adds 3+ stupid expenses (any types, even duplicates)
 - When enabled: prepends "(Mandatory)" to all non-Stupid expenses retroactively
 - Displays as "(Mandatory) Rent", "(Mandatory) Utilities", etc.
 
-#### Custom Mandatory Expenses (NEW)
+#### Custom Mandatory Expenses
 - Unlocks when Expense Categories enabled AND user has added at least one of each currently unlocked expense type
 - When enabled: "Add Expense" button text changes to "Add Custom Expense" with subtext "Track a custom monthly expense"
 - Dropdown replaced with free-text input (alphanumeric + spaces, max 45 chars)
@@ -90,13 +92,21 @@
 - Displayed in own section below Expenses
 - Included in leftover calculation
 
-#### Current Savings (NEW)
+#### Current Savings
 - Unlocks when total of all Savings section entries exceeds $25
 - Bold display: "Current Savings Amount: $X.XX" between Savings list and button
 - Always shown once enabled, starts at $0
 - Numeric-only text input (digits and decimal only)
 - Single editable value — form always edits the one current savings number, never creates duplicates
 - **Not subtracted** from $ Leftover (it's a balance, not a monthly outflow)
+
+#### Retirement Projection Engine (NEW)
+- Unlocks when user has added **3 custom expenses** (via custom form after Custom Mandatory enabled) **+ 5 stupid expenses**
+- Calculator form with inputs: Current Age (default 25), Retirement Age (default 65), Current Balance ($0), Monthly Contribution ($0), Expected Annual Return (8%), Inflation Rate (4%)
+- **Calculate** button triggers compound interest calculation
+- **Output:** Projected Retirement Balance in **today's dollars** (inflation-adjusted) + line graph on canvas
+- Graph shows nominal balance growth over time (years on X-axis, balance on Y-axis)
+- Formula: monthly compound interest with contributions, then divided by inflation factor for real value
 
 #### Adjust Expense
 - When enabled, shows Edit button next to each expense/savings entry
@@ -122,7 +132,7 @@
 - Inline CSS and JS
 - GitHub Pages deployment from main branch
 - localStorage persistence for all game state
-- State includes: budgetEnabled, expensesEnabled, internetEnabled, vehicularEnabled, adjustEnabled, savingsEnabled, leftoverEnabled, stupidExpensesEnabled, currentSavingsEnabled, currentSavings, expenseCategoriesEnabled, customMandatoryEnabled, income, expenses[], savings[], expenseTypes[], unlockedTypes Set
+- State includes: budgetEnabled, expensesEnabled, internetEnabled, vehicularEnabled, adjustEnabled, savingsEnabled, leftoverEnabled, stupidExpensesEnabled, currentSavingsEnabled, currentSavings, expenseCategoriesEnabled, customMandatoryEnabled, retirementEnabled, income, expenses[], savings[], expenseTypes[], unlockedTypes Set
 
 ### Console Readout
 - Black bar at top with monospace font
@@ -154,7 +164,7 @@ An "If I change this... how would it look?" playground — lets the user tinker 
 
 ## Next Phases (Future Ideas)
 - ~~Investment Engine functionality~~ (SCRAPPED — replaced by Budget Sandbox plan above)
-- Retirement Projection graph (right column placeholder canvas)
+- ~~Retirement Projection graph~~ (DONE — implemented as Retirement Projection Engine)
 - Additional expense categories
 - Budget goals/targets
 - Historical tracking/charts
