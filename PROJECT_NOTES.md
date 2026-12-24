@@ -26,7 +26,7 @@
 [Top Stats Bar - Monthly Income / $ Leftover]
 [Three Columns:]
   LEFT:    Add/Edit Income | Add Expense | Add Stupid Expenses | Add Monthly Savings | Expenses List | Savings List
-  CENTER:  Investment Engine (placeholder) + Enable Buttons (always at bottom)
+  CENTER:  Budget Sandbox (planning section) + Enable Buttons (always at bottom)
   RIGHT:   Retirement Projection (placeholder canvas)
 ```
 
@@ -59,7 +59,7 @@
 - Inline editing with Save/Cancel buttons
 - Numeric-only input validation
 
-#### Stupid Expenses (NEW)
+#### Stupid Expenses
 - Custom text input for type (alphanumeric + spaces, max 45 chars)
 - Button positioned between Add Expense and Add Monthly Savings
 - Entries prefixed with "(Stupid Expense)" in display
@@ -68,7 +68,7 @@
 
 #### Savings
 - Separate "Add Monthly Savings" button with form
-- Two types: Savings, Emergency Fund
+- Two types: **Savings deposit**, **Emergency Fund deposit** (renamed from "Savings"/"Emergency Fund")
 - Stored in separate state.savings array
 - Displayed in own section below Expenses
 - Included in leftover calculation
@@ -105,8 +105,30 @@
 - Pulsing cursor animation
 - Grey "old" readout lines above current message
 
+## PLANNED: Budget Sandbox (Center Column) — NOT YET IMPLEMENTED
+**Decision:** The "Investment Engine" concept is scrapped. The center column becomes a planning/"what-if" section instead.
+
+### Name
+**Budget Sandbox** (chosen over alternatives like "What-If Planner", "Budget Simulator", "Fudge Factors")
+
+### Purpose
+An "If I change this... how would it look?" playground — lets the user tinker with numbers to figure out what expenses need to change in real life, without committing changes to the actual budget.
+
+### Requirements (agreed 2026-12-24)
+1. **Sliders** for adjusting expense/savings amounts
+2. **Live projected leftover** — readout showing what leftover would be with sandbox changes applied
+3. **Delete rules:**
+   - Stupid expenses CAN be deleted from the sandbox (removes them entirely)
+   - All other expenses can ONLY be slider-altered in the sandbox (no delete) — sandbox values are hypothetical, real budget untouched
+
+### Open Design Questions (to confirm before building)
+- Should there be a "Commit Changes" button to apply sandbox changes to the real budget? Or is it purely exploratory?
+- Should there be a "Reset" button to snap sliders back to actual values?
+- When should Budget Sandbox appear in the progression chain (which unlock gate)?
+- Should income also have a slider, or only expenses/savings?
+
 ## Next Phases (Future Ideas)
-- Investment Engine functionality (center column placeholder)
+- ~~Investment Engine functionality~~ (SCRAPPED — replaced by Budget Sandbox plan above)
 - Retirement Projection graph (right column placeholder canvas)
 - Additional expense categories
 - Budget goals/targets
@@ -115,4 +137,4 @@
 - More unlock tiers and progression
 
 ---
-*Last updated: December 23, 2026*
+*Last updated: December 24, 2026*
