@@ -289,6 +289,47 @@
             border: 1px solid #ddd;
         }
         
+        /* Retirement calculator form */
+        #retirement-form {
+            display: none;
+            margin-bottom: 8px;
+        }
+        
+        #retirement-form label {
+            display: block;
+            font-size: 10px;
+            margin-bottom: 1px;
+            margin-top: 4px;
+        }
+        
+        #retirement-form input {
+            width: 100%;
+            padding: 2px 4px;
+            margin-bottom: 2px;
+            border: 1px solid #000;
+            font-family: inherit;
+            font-size: 11px;
+        }
+        
+        #retirement-result {
+            display: none;
+            margin-top: 8px;
+            padding: 6px;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+        }
+        
+        #retirement-result .balance {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        #retirement-result .note {
+            font-size: 9px;
+            color: #666;
+        }
+        
         .hidden { display: none !important; }
     </style>
 </head>
@@ -449,6 +490,7 @@
             <button id="btn-enable-current-savings" class="enable-btn hidden" onclick="enableCurrentSavings()">Enable Add/Edit Current Savings</button>
             <button id="btn-enable-expense-categories" class="enable-btn hidden" onclick="enableExpenseCategories()">Enable Expense Categories</button>
             <button id="btn-enable-custom-mandatory" class="enable-btn hidden" onclick="enableCustomMandatory()">Enable Custom Mandatory Expenses</button>
+            <button id="btn-enable-retirement" class="enable-btn hidden" onclick="enableRetirementProjection()">Enable Retirement Projection Engine</button>
         </div>
     </div>
     
@@ -456,8 +498,37 @@
     <div id="rightColumn">
         <div id="retirement-projection">
             <h3>Retirement Projection</h3>
+            
+            <!-- Calculator form (shown after Enable Retirement Projection Engine) -->
+            <div id="retirement-form">
+                <label>Current Age</label>
+                <input type="number" id="ret-age" min="1" max="100" value="25">
+                
+                <label>Retirement Age</label>
+                <input type="number" id="ret-retire-age" min="1" max="100" value="65">
+                
+                <label>Current Balance ($)</label>
+                <input type="number" id="ret-balance" min="0" step="0.01" value="0">
+                
+                <label>Monthly Contribution ($)</label>
+                <input type="number" id="ret-contribution" min="0" step="0.01" value="0">
+                
+                <label>Expected Annual Return (%)</label>
+                <input type="number" id="ret-return" min="0" max="100" step="0.1" value="8">
+                
+                <label>Inflation Rate (%)</label>
+                <input type="number" id="ret-inflation" min="0" max="100" step="0.1" value="4">
+                
+                <button class="button2" onclick="calculateRetirement()" style="width: 100%; margin-top: 6px;">Calculate</button>
+            </div>
+            
+            <!-- Result display -->
+            <div id="retirement-result">
+                <div class="balance">Projected Retirement Balance: $<span id="ret-result-balance">0</span></div>
+                <div class="note">In today's dollars (adjusted for <span id="ret-result-inflation">0</span>% inflation)</div>
+            </div>
+            
             <canvas id="projection-canvas"></canvas>
-            <p style="font-size: 10px; color: #666; margin-top: 4px;">Future feature placeholder</p>
         </div>
     </div>
     
@@ -478,6 +549,7 @@ let state = {
     currentSavings: 0,
     expenseCategoriesEnabled: false,
     customMandatoryEnabled: false,
+    retirementEnabled: false,
     income: 0,
     expenses: [],
     savings: [],
@@ -504,6 +576,7 @@ function loadGame() {
         state.currentSavings = parsed.currentSavings || 0;
         state.expenseCategoriesEnabled = parsed.expenseCategoriesEnabled || false;
         state.customMandatoryEnabled = parsed.customMandatoryEnabled || false;
+        state.retirementEnabled = parsed.retirementEnabled || false;
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
         state.savings = parsed.savings || [];
@@ -526,6 +599,7 @@ function saveGame() {
         currentSavings: state.currentSavings,
         expenseCategoriesEnabled: state.expenseCategoriesEnabled,
         customMandatoryEnabled: state.customMandatoryEnabled,
+        retirementEnabled: state.retirementEnabled,
         income: state.income,
         expenses: state.expenses,
         savings: state.savings,
@@ -637,6 +711,14 @@ function enableCustomMandatory() {
     saveGame();
     updateUI();
     updateConsole('Custom mandatory expenses enabled. Add expenses with custom names.');
+}
+
+function enableRetirementProjection() {
+    state.retirementEnabled = true;
+    document.getElementById('retirement-form').style.display = 'block';
+    saveGame();
+    updateUI();
+    updateConsole('Retirement Projection Engine online. Enter your numbers and calculate.');
 }
 
 // ===== INCOME FUNCTIONS =====
@@ -852,6 +934,133 @@ function saveCurrentSavings() {
     } else {
         alert('Please enter a valid number (0 or greater).');
     }
+}
+
+// ===== RETIREMENT PROJECTION FUNCTIONS =====
+
+function calculateRetirement() {
+    const currentAge = parseInt(document.getElementById('ret-age').value) || 25;
+    const retirementAge = parseInt(document.getElementById('ret-retire-age').value) || 65;
+    const currentBalance = parseFloat(document.getElementById('ret-balance').value) || 0;
+    const monthlyContribution = parseFloat(document.getElementById('ret-contribution').value) || 0;
+    const annualReturn = parseFloat(document.getElementById('ret-return').value) || 8;
+    const inflationRate = parseFloat(document.getElementById('ret-inflation').value) || 4;
+    
+    // Validation
+    if (retirementAge <= currentAge) {
+        alert('Retirement age must be greater than current age.');
+        return;
+    }
+    
+    const years = retirementAge - currentAge;
+    const months = years * 12;
+    const monthlyRate = (annualReturn / 100) / 12;
+    const monthlyInflation = (inflationRate / 100) / 12;
+    
+    // Calculate nominal future value with compound interest
+    let nominalBalance = currentBalance;
+    const projectionData = [];
+    
+    for (let m = 1; m <= months; m++) {
+        nominalBalance = nominalBalance * (1 + monthlyRate) + monthlyContribution;
+        
+        // Store yearly data points for the graph
+        if (m % 12 === 0 || m === months) {
+            const yearIndex = Math.ceil(m / 12);
+            const realValue = nominalBalance / Math.pow(1 + monthlyInflation, m);
+            projectionData.push({
+                year: yearIndex,
+                age: currentAge + yearIndex,
+                nominal: nominalBalance,
+                real: realValue
+            });
+        }
+    }
+    
+    // Calculate real (inflation-adjusted) final balance
+    const realFinalBalance = nominalBalance / Math.pow(1 + monthlyInflation, months);
+    
+    // Display result
+    document.getElementById('ret-result-balance').textContent = realFinalBalance.toFixed(2);
+    document.getElementById('ret-result-inflation').textContent = inflationRate;
+    document.getElementById('retirement-result').style.display = 'block';
+    
+    // Draw the graph
+    drawProjectionGraph(projectionData, currentAge, retirementAge);
+    
+    updateConsole('Retirement projection calculated: $' + realFinalBalance.toFixed(2) + ' in today\'s dollars at age ' + retirementAge + '.');
+}
+
+function drawProjectionGraph(data, startAge, endAge) {
+    const canvas = document.getElementById('projection-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size to match display
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    
+    const width = canvas.width;
+    const height = canvas.height;
+    const padding = 30;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    if (data.length === 0) return;
+    
+    // Find max value for Y-axis scaling
+    const maxValue = Math.max(...data.map(d => d.nominal));
+    const minValue = 0;
+    
+    // Draw axes
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padding, padding);
+    ctx.lineTo(padding, height - padding);
+    ctx.lineTo(width - padding, height - padding);
+    ctx.stroke();
+    
+    // Draw the projection line (nominal values)
+    ctx.strokeStyle = '#0066cc';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    
+    data.forEach((point, index) => {
+        const x = padding + ((index / (data.length - 1)) * (width - 2 * padding));
+        const y = height - padding - ((point.nominal - minValue) / (maxValue - minValue)) * (height - 2 * padding);
+        
+        if (index === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+    });
+    
+    ctx.stroke();
+    
+    // Draw axis labels
+    ctx.fillStyle = '#000';
+    ctx.font = '9px Arial';
+    ctx.textAlign = 'center';
+    
+    // X-axis: age labels (start, middle, end)
+    const midIndex = Math.floor(data.length / 2);
+    ctx.fillText('Age ' + startAge, padding, height - padding + 15);
+    if (data.length > 2) {
+        ctx.fillText('Age ' + data[midIndex].age, width / 2, height - padding + 15);
+    }
+    ctx.fillText('Age ' + endAge, width - padding, height - padding + 15);
+    
+    // Y-axis: max value
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + Math.round(maxValue).toLocaleString(), padding - 5, padding + 5);
+    ctx.fillText('$0', padding - 5, height - padding);
+    
+    // Title
+    ctx.textAlign = 'center';
+    ctx.font = '10px Arial';
+    ctx.fillText('Projected Balance Over Time (Nominal $)', width / 2, 12);
 }
 
 // ===== ADJUST EXPENSE FUNCTIONS =====
@@ -1136,6 +1345,19 @@ function updateUI() {
         }
     } else if (state.customMandatoryEnabled) {
         document.getElementById('btn-enable-custom-mandatory').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Retirement Projection Engine button (unlocks when 3 custom + 5 stupid expenses)
+    if (state.customMandatoryEnabled && !state.retirementEnabled) {
+        const customExpenseCount = state.expenses.filter(e => e.type.startsWith('(Mandatory)')).length;
+        const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid Expense)')).length;
+        
+        if (customExpenseCount >= 3 && stupidExpenseCount >= 5) {
+            document.getElementById('btn-enable-retirement').classList.remove('hidden');
+        }
+    } else if (state.retirementEnabled) {
+        document.getElementById('btn-enable-retirement').classList.add('hidden');
+        document.getElementById('retirement-form').style.display = 'block';
     }
 }
 
