@@ -168,7 +168,7 @@
         }
         
         /* Forms */
-        #expense-form, #income-form, #savings-form, #stupid-expense-form {
+        #expense-form, #income-form, #savings-form, #stupid-expense-form, #current-savings-form {
             display: none;
             margin-bottom: 8px;
             padding: 6px;
@@ -396,6 +396,25 @@
         <b>Savings</b>
         <hr>
         <div id="savings-list"></div>
+        
+        <!-- Current Savings display + button (appears after Enable Add/Edit Current Savings) -->
+        <div id="current-savings-display" class="hidden" style="margin-top: 8px; font-weight: bold;">
+            Current Savings Amount: $<span id="current-savings-amount">0</span>
+        </div>
+        
+        <button id="btn-current-savings" class="projectButton hidden" onclick="showCurrentSavingsForm()" style="margin-top: 8px;">
+            Add/Edit Current Savings
+            <div class="desc">Set your total current savings balance</div>
+        </button>
+        
+        <div id="current-savings-form">
+            <label>Current Savings Amount ($)</label>
+            <input type="text" id="current-savings-input" oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            <div class="form-buttons">
+                <button class="button2" onclick="saveCurrentSavings()">Add</button>
+                <button class="button2" onclick="hideCurrentSavingsForm()">Cancel</button>
+            </div>
+        </div>
     </div>
     
     <!-- CENTER COLUMN: Investment Engine + Enable Buttons -->
@@ -415,6 +434,7 @@
             <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">Enable Add Savings</button>
             <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
             <button id="btn-enable-stupid-expenses" class="enable-btn hidden" onclick="enableStupidExpenses()">Enable Add Stupid Expenses</button>
+            <button id="btn-enable-current-savings" class="enable-btn hidden" onclick="enableCurrentSavings()">Enable Add/Edit Current Savings</button>
         </div>
     </div>
     
@@ -440,6 +460,8 @@ let state = {
     savingsEnabled: false,
     leftoverEnabled: false,
     stupidExpensesEnabled: false,
+    currentSavingsEnabled: false,
+    currentSavings: 0,
     income: 0,
     expenses: [],
     savings: [],
@@ -462,6 +484,8 @@ function loadGame() {
         state.savingsEnabled = parsed.savingsEnabled || false;
         state.leftoverEnabled = parsed.leftoverEnabled || false;
         state.stupidExpensesEnabled = parsed.stupidExpensesEnabled || false;
+        state.currentSavingsEnabled = parsed.currentSavingsEnabled || false;
+        state.currentSavings = parsed.currentSavings || 0;
         state.income = parsed.income || 0;
         state.expenses = parsed.expenses || [];
         state.savings = parsed.savings || [];
@@ -480,6 +504,8 @@ function saveGame() {
         savingsEnabled: state.savingsEnabled,
         leftoverEnabled: state.leftoverEnabled,
         stupidExpensesEnabled: state.stupidExpensesEnabled,
+        currentSavingsEnabled: state.currentSavingsEnabled,
+        currentSavings: state.currentSavings,
         income: state.income,
         expenses: state.expenses,
         savings: state.savings,
@@ -558,6 +584,13 @@ function enableStupidExpenses() {
     saveGame();
     updateUI();
     updateConsole('Stupid expenses feature enabled. Track those wasteful purchases!');
+}
+
+function enableCurrentSavings() {
+    state.currentSavingsEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Current savings tracking enabled. Set your total current savings balance.');
 }
 
 // ===== INCOME FUNCTIONS =====
@@ -703,6 +736,35 @@ function deleteSavingsEntry(index) {
         saveGame();
         updateUI();
         updateConsole('Deleted savings entry: ' + entry.type);
+    }
+}
+
+// ===== CURRENT SAVINGS FUNCTIONS =====
+
+function showCurrentSavingsForm() {
+    document.getElementById('current-savings-form').style.display = 'block';
+    document.getElementById('btn-current-savings').classList.add('hidden');
+    // Pre-fill with existing value
+    document.getElementById('current-savings-input').value = state.currentSavings;
+}
+
+function hideCurrentSavingsForm() {
+    document.getElementById('current-savings-form').style.display = 'none';
+    document.getElementById('btn-current-savings').classList.remove('hidden');
+}
+
+function saveCurrentSavings() {
+    const input = document.getElementById('current-savings-input').value;
+    const amount = parseFloat(input);
+    
+    if (!isNaN(amount) && amount >= 0) {
+        state.currentSavings = amount;
+        saveGame();
+        updateUI();
+        hideCurrentSavingsForm();
+        updateConsole('Current savings amount set: $' + amount.toFixed(2));
+    } else {
+        alert('Please enter a valid number (0 or greater).');
     }
 }
 
@@ -944,6 +1006,18 @@ function updateUI() {
             document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
             document.getElementById('btn-stupid-expense').classList.remove('hidden');
         }
+    }
+    
+    // Show/hide Enable Add/Edit Current Savings button (unlocks when savings total > $25)
+    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
+    if (totalSavings > 25 && !state.currentSavingsEnabled) {
+        document.getElementById('btn-enable-current-savings').classList.remove('hidden');
+    } else if (state.currentSavingsEnabled) {
+        document.getElementById('btn-enable-current-savings').classList.add('hidden');
+        // Show the Add/Edit Current Savings button and the bold display
+        document.getElementById('btn-current-savings').classList.remove('hidden');
+        document.getElementById('current-savings-display').classList.remove('hidden');
+        document.getElementById('current-savings-amount').textContent = state.currentSavings.toFixed(2);
     }
 }
 
