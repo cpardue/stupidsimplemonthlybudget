@@ -25,8 +25,8 @@
 [Black Console Header - full width]
 [Top Stats Bar - Monthly Income / $ Leftover]
 [Three Columns:]
-  LEFT:    Add/Edit Income | Add Expense | Add Stupid Expenses | Add Monthly Savings | Expenses List | Savings List
-  CENTER:  Budget Sandbox (planning section) + Enable Buttons (always at bottom)
+  LEFT:    Add/Edit Income | Add Expense | Add Stupid Expenses | Add Monthly Savings | Expenses List | Savings List | Current Savings display + button
+  CENTER:  Budget Sandbox (planning section, PLANNED) + Enable Buttons (always at bottom)
   RIGHT:   Retirement Projection (placeholder canvas)
 ```
 
@@ -44,6 +44,11 @@
    - Enable Add Savings
    - Enable $ Leftover
    - Enable Add Stupid Expenses
+10. **Add savings entries totaling > $25 →** "Enable Add/Edit Current Savings" button appears
+11. **Add 3+ stupid expenses (any, even duplicates) →** "Enable Expense Categories" button appears
+12. **Click Enable Expense Categories →** All non-Stupid expenses get "(Mandatory)" prefix prepended
+13. **If user has added at least one of each currently unlocked expense type →** "Enable Custom Mandatory Expenses" button appears
+14. **Click Enable Custom Mandatory Expenses →** "Add Expense" button becomes "Add Custom Expense", dropdown replaced with free-text input, custom expenses get "(Mandatory)" prefix
 
 ### Features Implemented
 
@@ -66,12 +71,32 @@
 - Added to end of Expenses section (not Savings)
 - Full edit/delete support
 
+#### Expense Categories (NEW)
+- Unlocks when user adds 3+ stupid expenses (any types, even duplicates)
+- When enabled: prepends "(Mandatory)" to all non-Stupid expenses retroactively
+- Displays as "(Mandatory) Rent", "(Mandatory) Utilities", etc.
+
+#### Custom Mandatory Expenses (NEW)
+- Unlocks when Expense Categories enabled AND user has added at least one of each currently unlocked expense type
+- When enabled: "Add Expense" button text changes to "Add Custom Expense" with subtext "Track a custom monthly expense"
+- Dropdown replaced with free-text input (alphanumeric + spaces, max 45 chars)
+- Custom expenses get "(Mandatory)" prefix too
+- If user deletes an expense after enabling, they must re-add it as a custom expense with their own name
+
 #### Savings
 - Separate "Add Monthly Savings" button with form
 - Two types: **Savings deposit**, **Emergency Fund deposit** (renamed from "Savings"/"Emergency Fund")
 - Stored in separate state.savings array
 - Displayed in own section below Expenses
 - Included in leftover calculation
+
+#### Current Savings (NEW)
+- Unlocks when total of all Savings section entries exceeds $25
+- Bold display: "Current Savings Amount: $X.XX" between Savings list and button
+- Always shown once enabled, starts at $0
+- Numeric-only text input (digits and decimal only)
+- Single editable value — form always edits the one current savings number, never creates duplicates
+- **Not subtracted** from $ Leftover (it's a balance, not a monthly outflow)
 
 #### Adjust Expense
 - When enabled, shows Edit button next to each expense/savings entry
@@ -97,7 +122,7 @@
 - Inline CSS and JS
 - GitHub Pages deployment from main branch
 - localStorage persistence for all game state
-- State includes: budgetEnabled, expensesEnabled, internetEnabled, vehicularEnabled, adjustEnabled, savingsEnabled, leftoverEnabled, stupidExpensesEnabled, income, expenses[], savings[], expenseTypes[], unlockedTypes Set
+- State includes: budgetEnabled, expensesEnabled, internetEnabled, vehicularEnabled, adjustEnabled, savingsEnabled, leftoverEnabled, stupidExpensesEnabled, currentSavingsEnabled, currentSavings, expenseCategoriesEnabled, customMandatoryEnabled, income, expenses[], savings[], expenseTypes[], unlockedTypes Set
 
 ### Console Readout
 - Black bar at top with monospace font
