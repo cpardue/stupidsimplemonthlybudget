@@ -662,9 +662,24 @@ function saveGame() {
     }));
 }
 
-// Console readout updates
+// Console readout updates - rolling console that keeps only 3 lines
 function updateConsole(msg) {
-    document.getElementById('readout1').textContent = msg;
+    const readout1 = document.getElementById('readout1');
+    const readout2 = document.getElementById('readout2');
+    const readout3 = document.getElementById('readout3');
+    
+    // Shift messages up: current line 1 moves to line 2, current line 2 moves to line 3
+    // New message goes to line 1 (the active line with cursor)
+    
+    const currentLine1 = readout1.textContent;
+    const currentLine2 = readout2.textContent;
+    
+    // Shift: line 2 -> line 3, line 1 -> line 2
+    readout3.textContent = currentLine2;
+    readout2.textContent = currentLine1;
+    
+    // New message goes to line 1 (the active line with cursor)
+    readout1.textContent = msg;
 }
 
 // ===== ENABLE BUTTONS =====
