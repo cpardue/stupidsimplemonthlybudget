@@ -759,6 +759,7 @@ function enableCurrentSavings() {
 
 function enableExpenseCategories() {
     state.expenseCategoriesEnabled = true;
+    // Retroactively prepend (Mandatory) to all non-Stupid expenses
     state.expenses.forEach(expense => {
         if (!expense.type.startsWith('(Stupid)') && !expense.type.startsWith('(Stupid Expense)') && !expense.type.startsWith('(Mandatory)')) {
             expense.type = '(Mandatory) ' + expense.type;
@@ -771,6 +772,7 @@ function enableExpenseCategories() {
 
 function enableCustomMandatory() {
     state.customMandatoryEnabled = true;
+    // Change the Add Expense button to Add Custom Expense
     const btnExpense = document.getElementById('btn-expense');
     btnExpense.innerHTML = `
         Add Custom Expense
@@ -800,6 +802,7 @@ function enableAdditionalIncome() {
 
 function enableCustomSavings() {
     state.customSavingsEnabled = true;
+    // Change the savings button label and form behavior
     const btnSavings = document.getElementById('btn-savings');
     btnSavings.innerHTML = `
         Add Custom Monthly Savings
@@ -823,6 +826,7 @@ function enableWithholding() {
 function showIncomeForm() {
     document.getElementById('income-form').style.display = 'block';
     document.getElementById('btn-income').classList.add('hidden');
+    // Pre-fill with existing income if any
     if (state.income > 0) {
         document.getElementById('income-amount').value = state.income;
     }
@@ -854,6 +858,7 @@ function showAdditionalIncomeForm() {
 function hideAdditionalIncomeForm() {
     document.getElementById('additional-income-form').style.display = 'none';
     document.getElementById('btn-additional-income').classList.remove('hidden');
+    // Clear form fields
     document.getElementById('additional-income-name').value = '';
     document.getElementById('additional-income-amount').value = '';
 }
@@ -911,6 +916,7 @@ function cancelWithholdingEdit() {
 
 function showExpenseForm() {
     if (state.customMandatoryEnabled) {
+        // Custom mandatory mode: show the custom expense form instead of dropdown
         document.getElementById('custom-expense-form').style.display = 'block';
         document.getElementById('btn-expense').classList.add('hidden');
         return;
@@ -964,6 +970,14 @@ function deleteExpense(index) {
 
 // ===== STUPID EXPENSE FUNCTIONS =====
 
+const stupidExpenseQuotes = [
+    "\u201CBeware of little expenses; a small leak will sink a great ship.\u201D",
+    "\u201CA budget is telling your money where to go instead of wondering where it went.\u201D",
+    "\u201CThe budget is like a map of how your money is spent.\u201D",
+    "\u201CKnow the difference between your necessary and discretionary expenses.\u201D",
+    "\u201CI checked my budget and said, 'Who spent all this money?' Oh. It was me.\u201D"
+];
+
 function showStupidExpenseForm() {
     document.getElementById('stupid-expense-form').style.display = 'block';
     document.getElementById('btn-stupid-expense').classList.add('hidden');
@@ -978,6 +992,7 @@ function addStupidExpense() {
     const typeInput = document.getElementById('stupid-expense-type').value.trim();
     const amount = parseFloat(document.getElementById('stupid-expense-amount').value);
     
+    // Validate: alphanumeric only, max 45 chars
     if (!typeInput || !/^[a-zA-Z0-9\s]+$/.test(typeInput) || typeInput.length > 45) {
         alert('Type must be alphanumeric (spaces allowed), max 45 characters.');
         return;
@@ -991,7 +1006,14 @@ function addStupidExpense() {
         hideStupidExpenseForm();
         document.getElementById('stupid-expense-type').value = '';
         document.getElementById('stupid-expense-amount').value = '';
-        updateConsole('Added stupid expense: ' + displayType + ' $' + amount.toFixed(2));
+        
+        // Count stupid expenses to show steering quote (first through fifth)
+        const stupidCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+        if (stupidCount >= 1 && stupidCount <= 5) {
+            updateConsole(stupidExpenseQuotes[stupidCount - 1]);
+        } else {
+            updateConsole('Added stupid expense: ' + displayType + ' $' + amount.toFixed(2));
+        }
     }
 }
 
@@ -999,9 +1021,11 @@ function addStupidExpense() {
 
 function showSavingsForm() {
     if (state.customSavingsEnabled) {
+        // Custom savings mode: show custom form instead of dropdown
         document.getElementById('savings-form').style.display = 'block';
         document.getElementById('btn-savings').classList.add('hidden');
         
+        // Replace dropdown with text input and add interest field
         const form = document.getElementById('savings-form');
         form.innerHTML = `
             <label>Account Name (alphanumeric, max 45 chars)</label>
@@ -1017,6 +1041,7 @@ function showSavingsForm() {
             </div>
         `;
     } else {
+        // Normal mode: show original form with dropdown
         document.getElementById('savings-form').style.display = 'block';
         document.getElementById('btn-savings').classList.add('hidden');
     }
@@ -1026,6 +1051,7 @@ function hideSavingsForm() {
     document.getElementById('savings-form').style.display = 'none';
     document.getElementById('btn-savings').classList.remove('hidden');
     
+    // Restore original form if custom savings was enabled
     if (state.customSavingsEnabled) {
         const form = document.getElementById('savings-form');
         form.innerHTML = `
@@ -1063,6 +1089,7 @@ function addCustomSavingsEntry() {
     const interestRate = parseFloat(interestStr) || 0;
     const amount = parseFloat(document.getElementById('savings-amount').value);
     
+    // Validate: alphanumeric only, max 45 chars
     if (!name || !/^[a-zA-Z0-9\s]+$/.test(name) || name.length > 45) {
         alert('Account name must be alphanumeric (spaces allowed), max 45 characters.');
         return;
@@ -1103,6 +1130,7 @@ function addCustomExpense() {
     const typeInput = document.getElementById('custom-expense-type').value.trim();
     const amount = parseFloat(document.getElementById('custom-expense-amount').value);
     
+    // Validate: alphanumeric only, max 45 chars
     if (!typeInput || !/^[a-zA-Z0-9\s]+$/.test(typeInput) || typeInput.length > 45) {
         alert('Type must be alphanumeric (spaces allowed), max 45 characters.');
         return;
@@ -1225,7 +1253,7 @@ function updateUI() {
         document.getElementById('withholding-header').classList.add('hidden');
     }
     
-    // Update leftover display
+    // Update leftover display - ALWAYS recalculates when enabled
     if (state.leftoverEnabled) {
         const leftover = calculateLeftover();
         document.getElementById('leftover-display').textContent = leftover.toFixed(2);
@@ -1269,6 +1297,7 @@ function updateUI() {
         item.className = 'expense-item';
         
         if (state.editingIndex === index) {
+            // This expense is being edited
             item.innerHTML = `
                 <span>${expense.type}</span>
                 <span class="actions">
@@ -1281,12 +1310,15 @@ function updateUI() {
                 </span>
             `;
         } else {
+            // Normal display with Edit and Delete buttons
             let actionsHtml = '';
             
+            // Edit button (only if adjust is enabled)
             if (state.adjustEnabled) {
                 actionsHtml += `<button class="button2 edit-btn" onclick="startEditExpense(${index})">Edit</button>`;
             }
             
+            // Delete button (always present)
             actionsHtml += `<button class="button2 delete-btn" onclick="deleteExpense(${index})" title="Delete">🗑</button>`;
             
             item.innerHTML = `
@@ -1309,6 +1341,7 @@ function updateUI() {
         item.className = 'savings-item';
         
         if (state.editingSavingsIndex === index) {
+            // This savings entry is being edited - show dual inputs for interest % and amount
             const interestRate = entry.interestRate || 0;
             item.innerHTML = `
                 <span>${entry.type}</span>
@@ -1325,6 +1358,7 @@ function updateUI() {
                 </span>
             `;
         } else {
+            // Normal display - show interest rate if custom savings is enabled
             let displayName = entry.type;
             if (state.customSavingsEnabled && entry.interestRate !== undefined) {
                 const interestRate = entry.interestRate || 0;
@@ -1333,10 +1367,12 @@ function updateUI() {
             
             let actionsHtml = '';
             
+            // Edit button (only if adjust is enabled)
             if (state.adjustEnabled) {
                 actionsHtml += `<button class="button2 edit-btn" onclick="startEditSavingsEntry(${index})">Edit</button>`;
             }
             
+            // Delete button (always present)
             actionsHtml += `<button class="button2 delete-btn" onclick="deleteSavingsEntry(${index})" title="Delete">🗑</button>`;
             
             item.innerHTML = `
@@ -1359,14 +1395,16 @@ function updateUI() {
         
         state.additionalIncomes.forEach((income, index) => {
             const item = document.createElement('div');
-            item.className = 'savings-item';
+            item.className = 'savings-item';  // Reuse savings-item styling
             
             let actionsHtml = '';
             
+            // Edit button (only if adjust is enabled)
             if (state.adjustEnabled) {
                 actionsHtml += `<button class="button2 edit-btn" onclick="alert('Edit functionality for additional income streams coming soon!')">Edit</button>`;
             }
             
+            // Delete button (always present)
             actionsHtml += `<button class="button2 delete-btn" onclick="deleteAdditionalIncome(${index})" title="Delete">🗑</button>`;
             
             item.innerHTML = `
@@ -1431,95 +1469,124 @@ function updateUI() {
     } else if (state.internetEnabled) {
         document.getElementById('btn-enable-internet').classList.add('hidden');
         
-        // Show/hide Enable Vehicular button
-        const hasVehicular = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
+        // Show/hide Enable Vehicular button (unlocks when Internet expense is added)
+        const hasInternet = state.expenses.some(e => e.type.includes('Internet'));
         
-        if (hasVehicular && !state.vehicularEnabled) {
+        if (hasInternet && !state.vehicularEnabled) {
             document.getElementById('btn-enable-vehicular').classList.remove('hidden');
         } else if (state.vehicularEnabled) {
             document.getElementById('btn-enable-vehicular').classList.add('hidden');
             
-            if (!state.adjustEnabled) {
+            // Show/hide Enable Adjust Expense button (unlocks when all vehicular types added)
+            const hasVehicular = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
+            
+            if (hasVehicular && !state.adjustEnabled) {
                 document.getElementById('btn-enable-adjust').classList.remove('hidden');
-            } else {
+            } else if (state.adjustEnabled) {
                 document.getElementById('btn-enable-adjust').classList.add('hidden');
                 
+                // Show/hide Enable Add Savings button (unlocks when 3 expenses added)
                 if (state.expenses.length >= 3 && !state.savingsEnabled) {
                     document.getElementById('btn-enable-savings').classList.remove('hidden');
                 } else if (state.savingsEnabled) {
                     document.getElementById('btn-enable-savings').classList.add('hidden');
                     
-                    if (!state.leftoverEnabled) {
+                    // Show/hide Enable $ Leftover button (unlocks when 3 expenses + 1 savings)
+                    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
+                    
+                    if (state.expenses.length >= 3 && totalSavings > 0 && !state.leftoverEnabled) {
                         document.getElementById('btn-enable-leftover').classList.remove('hidden');
-                    } else {
+                    } else if (state.leftoverEnabled) {
                         document.getElementById('btn-enable-leftover').classList.add('hidden');
                         
+                        // Show/hide Enable Add Stupid Expenses button (unlocks when 3+ stupid expenses)
                         const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
                         
-                        if (!state.stupidExpensesEnabled && stupidExpenseCount >= 3) {
+                        if (stupidExpenseCount >= 3 && !state.stupidExpensesEnabled) {
                             document.getElementById('btn-enable-stupid-expenses').classList.remove('hidden');
                         } else if (state.stupidExpensesEnabled) {
                             document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
                             
+                            // Show/hide Enable Add/Edit Current Savings button (unlocks when total savings > $25)
                             const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
                             
-                            if (!state.currentSavingsEnabled && totalSavings > 25) {
+                            if (totalSavings > 25 && !state.currentSavingsEnabled) {
                                 document.getElementById('btn-enable-current-savings').classList.remove('hidden');
                             } else if (state.currentSavingsEnabled) {
                                 document.getElementById('btn-enable-current-savings').classList.add('hidden');
-                                
-                                if (!state.expenseCategoriesEnabled && stupidExpenseCount >= 3) {
-                                    document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
-                                } else if (state.expenseCategoriesEnabled) {
-                                    document.getElementById('btn-enable-expense-categories').classList.add('hidden');
-                                    
-                                    const mandatoryTypes = ['Rent', 'Utilities', 'Cell'];
-                                    const hasAllMandatory = mandatoryTypes.every(type => 
-                                        state.expenses.some(e => e.type.includes(type))
-                                    );
-                                    
-                                    if (!state.customMandatoryEnabled && hasAllMandatory) {
-                                        document.getElementById('btn-enable-custom-mandatory').classList.remove('hidden');
-                                    } else if (state.customMandatoryEnabled) {
-                                        document.getElementById('btn-enable-custom-mandatory').classList.add('hidden');
-                                        
-                                        // Show retirement projection enable button when 3 custom + 5 stupid expenses exist
-                                        const customExpenseCount = state.expenses.filter(e => e.type.startsWith('(Mandatory)')).length;
-                                        const stupidExpenseCount2 = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
-                                        
-                                        if (customExpenseCount >= 3 && stupidExpenseCount2 >= 5 && !state.retirementEnabled) {
-                                            document.getElementById('btn-enable-retirement').classList.remove('hidden');
-                                        } else if (state.retirementEnabled) {
-                                            document.getElementById('btn-enable-retirement').classList.add('hidden');
-                                            
-                                            // Show new feature enable buttons when retirement is enabled
-                                            if (!state.additionalIncomeEnabled) {
-                                                document.getElementById('btn-enable-additional-income').classList.remove('hidden');
-                                            } else {
-                                                document.getElementById('btn-enable-additional-income').classList.add('hidden');
-                                                document.getElementById('btn-additional-income').classList.remove('hidden');
-                                            }
-                                            
-                                            if (!state.customSavingsEnabled) {
-                                                document.getElementById('btn-enable-custom-savings').classList.remove('hidden');
-                                            } else {
-                                                document.getElementById('btn-enable-custom-savings').classList.add('hidden');
-                                            }
-                                            
-                                            if (!state.withholdingEnabled) {
-                                                document.getElementById('btn-enable-withholding').classList.remove('hidden');
-                                            } else {
-                                                document.getElementById('btn-enable-withholding').classList.add('hidden');
-                                                document.getElementById('withholding-form').classList.remove('hidden');
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+    
+    // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
+    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+    if (stupidExpenseCount >= 3 && !state.expenseCategoriesEnabled) {
+        document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
+    } else if (state.expenseCategoriesEnabled) {
+        document.getElementById('btn-enable-expense-categories').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Custom Mandatory Expenses button (unlocks when all unlocked types have at least one entry)
+    if (state.expenseCategoriesEnabled && !state.customMandatoryEnabled) {
+        const addedTypes = new Set(state.expenses.map(e => e.type));
+        const hasAllUnlocked = state.expenseTypes.every(type => 
+            Array.from(addedTypes).some(t => t.includes(type))
+        );
+        if (hasAllUnlocked) {
+            document.getElementById('btn-enable-custom-mandatory').classList.remove('hidden');
+        }
+    } else if (state.customMandatoryEnabled) {
+        document.getElementById('btn-enable-custom-mandatory').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Retirement Projection Engine button (unlocks when 3 custom + 5 stupid expenses)
+    if (state.customMandatoryEnabled && !state.retirementEnabled) {
+        const customExpenseCount = state.expenses.filter(e => e.type.startsWith('(Mandatory)')).length;
+        const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+        
+        if (customExpenseCount >= 3 && stupidExpenseCount >= 5) {
+            document.getElementById('btn-enable-retirement').classList.remove('hidden');
+        }
+    } else if (state.retirementEnabled) {
+        document.getElementById('btn-enable-retirement').classList.add('hidden');
+        document.getElementById('retirement-form').style.display = 'block';
+        
+        // Show new feature enable buttons when retirement is enabled
+        console.log('Retirement enabled, checking new features...');
+        console.log('additionalIncomeEnabled:', state.additionalIncomeEnabled);
+        console.log('customSavingsEnabled:', state.customSavingsEnabled);
+        console.log('withholdingEnabled:', state.withholdingEnabled);
+        
+        if (!state.additionalIncomeEnabled) {
+            console.log('Showing btn-enable-additional-income');
+            document.getElementById('btn-enable-additional-income').classList.remove('hidden');
+        } else {
+            console.log('Hiding btn-enable-additional-income, showing btn-additional-income');
+            document.getElementById('btn-enable-additional-income').classList.add('hidden');
+            // Show the additional income button if enabled
+            document.getElementById('btn-additional-income').classList.remove('hidden');
+        }
+        
+        if (!state.customSavingsEnabled) {
+            console.log('Showing btn-enable-custom-savings');
+            document.getElementById('btn-enable-custom-savings').classList.remove('hidden');
+        } else {
+            console.log('Hiding btn-enable-custom-savings');
+            document.getElementById('btn-enable-custom-savings').classList.add('hidden');
+        }
+        
+        if (!state.withholdingEnabled) {
+            console.log('Showing btn-enable-withholding');
+            document.getElementById('btn-enable-withholding').classList.remove('hidden');
+        } else {
+            console.log('Hiding btn-enable-withholding, showing withholding-form');
+            document.getElementById('btn-enable-withholding').classList.add('hidden');
+            // Show the withholding form if enabled
+            document.getElementById('withholding-form').classList.remove('hidden');
         }
     }
 }
@@ -1587,7 +1654,7 @@ function cancelEditSavingsEntry() {
     updateUI();
 }
 
-// ===== INITIALIZATION =====
+// ===== INITIALIZE =====
 
 function init() {
     loadGame();
