@@ -514,9 +514,29 @@
     
     <!-- CENTER COLUMN: Investment Engine + Enable Buttons -->
     <div id="centerColumn">
-        <div id="investment-engine">
+        <div id="investment-engine" class="hidden">
             <h3>Investment Engine</h3>
-            <p style="font-size: 11px; color: #666;">Future feature placeholder</p>
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 8px;">
+                <thead>
+                    <tr style="background: #f0f0f0; border-bottom: 1px solid #ccc;">
+                        <th style="padding: 4px; text-align: left;">Type</th>
+                        <th style="padding: 4px; text-align: right;">Current Value ($)</th>
+                        <th style="padding: 4px; text-align: right;">Monthly Contribution ($)</th>
+                        <th style="padding: 4px; text-align: right;">Expected Return (%)</th>
+                        <th style="padding: 4px; text-align: right;">Investment Period (Yrs)</th>
+                    </tr>
+                </thead>
+                <tbody id="investments-table-body">
+                    <!-- Rows will be populated by JavaScript -->
+                </tbody>
+            </table>
+            
+            <button class="button2" onclick="calculateInvestmentProjections()" style="width: 100%; margin-bottom: 8px;">Calculate Projections</button>
+            
+            <div id="investment-projections" style="display: none; padding: 6px; background: #f9f9f9; border: 1px solid #ddd;">
+                <b>Projected Values (Combined):</b><br>
+                <span id="projection-results"></span>
+            </div>
         </div>
         
         <!-- Enable buttons always at bottom of center column -->
@@ -537,6 +557,7 @@
             <button id="btn-enable-custom-savings" class="enable-btn hidden" onclick="enableCustomSavings()">Enable Custom Savings Accounts</button>
             <button id="btn-enable-withholding" class="enable-btn hidden" onclick="enableWithholding()">Enable 401k Withholding</button>
             <button id="btn-enable-employer-match" class="enable-btn hidden" onclick="enableEmployerMatch()">Enable 401k Employer Match</button>
+            <button id="btn-enable-investments-engine" class="enable-btn hidden" onclick="enableInvestmentsEngine()">Enable Investments Engine</button>
         </div>
     </div>
     
@@ -617,10 +638,19 @@ let state = {
     withholdingEnabled: false,
     employerMatchEnabled: false,
     rentalAffordabilityEnabled: false,
+    investmentsEngineEnabled: false,
     income: 0,
     additionalIncomes: [],
     expenses: [],
     savings: [],
+    investments: [
+        { type: 'Brokerage', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'Bonds', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'HYSA', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'CD', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'Commodities', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'Crypto', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 }
+    ],
     withholdingPercentage: 0,
     employerMatchPercentage: 0,
     expenseTypes: ['Rent', 'Utilities', 'Cell'],
@@ -652,10 +682,15 @@ function loadGame() {
         state.withholdingEnabled = parsed.withholdingEnabled || false;
         state.employerMatchEnabled = parsed.employerMatchEnabled || false;
         state.rentalAffordabilityEnabled = parsed.rentalAffordabilityEnabled || false;
+        state.investmentsEngineEnabled = parsed.investmentsEngineEnabled || false;
         state.income = parsed.income || 0;
         state.additionalIncomes = parsed.additionalIncomes || [];
         state.expenses = parsed.expenses || [];
         state.savings = parsed.savings || [];
+        // Load investments if they exist, otherwise use defaults
+        if (parsed.investments && Array.isArray(parsed.investments)) {
+            state.investments = parsed.investments;
+        }
         state.withholdingPercentage = parsed.withholdingPercentage || 0;
         state.employerMatchPercentage = parsed.employerMatchPercentage || 0;
         state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
@@ -683,10 +718,12 @@ function saveGame() {
         withholdingEnabled: state.withholdingEnabled,
         employerMatchEnabled: state.employerMatchEnabled,
         rentalAffordabilityEnabled: state.rentalAffordabilityEnabled,
+        investmentsEngineEnabled: state.investmentsEngineEnabled,
         income: state.income,
         additionalIncomes: state.additionalIncomes,
         expenses: state.expenses,
         savings: state.savings,
+        investments: state.investments,
         withholdingPercentage: state.withholdingPercentage,
         employerMatchPercentage: state.employerMatchPercentage,
         unlockedTypes: Array.from(state.unlockedTypes)
@@ -869,6 +906,16 @@ function enableEmployerMatch() {
     saveGame();
     updateUI();
     updateConsole('401k Employer Match enabled. Enter your employer match percentage.');
+}
+
+function enableInvestmentsEngine() {
+    state.investmentsEngineEnabled = true;
+    document.getElementById('investment-engine').classList.remove('hidden');
+    // Populate the investments table
+    populateInvestmentsTable();
+    saveGame();
+    updateUI();
+    updateConsole('Investments Engine enabled. Enter your investment details and calculate projections.');
 }
 
 // ===== INCOME FUNCTIONS =====
@@ -1292,9 +1339,9 @@ function calculateRetirement() {
     document.getElementById('retirement-result').style.display = 'block';
     
     // Draw the graph
-    drawProjectionGraph(projectionData, currentAge, retirementAge);
+    drawProjectionGraph(projectionData, age, retireAge);
     
-    updateConsole('Retirement projection calculated: $' + finalRealBalance.toFixed(2) + ' in today\'s dollars at age ' + retirementAge + '.');
+    updateConsole('Retirement projection calculated: $' + finalRealBalance.toFixed(2) + ' in today\'s dollars at age ' + retireAge + '.');
 }
 
 function drawProjectionGraph(data, startAge, endAge) {
@@ -1512,6 +1559,112 @@ function drawRentalGraph(income, rent, threshold) {
         ctx.fillStyle = '#000';
         ctx.fillText('Rent exceeds recommended limit', padding + 15, legendY + 8);
     }
+}
+
+// ===== INVESTMENTS ENGINE FUNCTIONS =====
+
+function populateInvestmentsTable() {
+    const tbody = document.getElementById('investments-table-body');
+    tbody.innerHTML = '';
+    
+    state.investments.forEach((investment, index) => {
+        const row = document.createElement('tr');
+        row.style.borderBottom = '1px solid #eee';
+        
+        row.innerHTML = `
+            <td style="padding: 4px; font-weight: bold;">${investment.type}</td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-current-${index}" value="${investment.currentValue}" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
+                       style="width: 60px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-contribution-${index}" value="${investment.monthlyContribution}" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
+                       style="width: 60px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-return-${index}" value="${investment.returnRate}" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
+                       style="width: 50px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-period-${index}" value="${investment.investmentPeriod}" 
+                       oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateInvestment(${index})"
+                       style="width: 50px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function updateInvestment(index) {
+    const currentValue = parseFloat(document.getElementById('inv-current-' + index).value) || 0;
+    const monthlyContribution = parseFloat(document.getElementById('inv-contribution-' + index).value) || 0;
+    const returnRate = parseFloat(document.getElementById('inv-return-' + index).value) || 0;
+    const investmentPeriod = parseInt(document.getElementById('inv-period-' + index).value) || 0;
+    
+    state.investments[index].currentValue = currentValue;
+    state.investments[index].monthlyContribution = monthlyContribution;
+    state.investments[index].returnRate = returnRate;
+    state.investments[index].investmentPeriod = investmentPeriod;
+    
+    saveGame();
+}
+
+function calculateInvestmentProjections() {
+    const milestones = [3, 5, 10, 15, 20, 25];
+    let resultsHTML = '';
+    
+    milestones.forEach(years => {
+        let totalValue = 0;
+        
+        state.investments.forEach(investment => {
+            const projected = calculateInvestmentValue(
+                investment.currentValue,
+                investment.monthlyContribution,
+                investment.returnRate,
+                years
+            );
+            totalValue += projected;
+        });
+        
+        resultsHTML += `Year ${years}: $${totalValue.toFixed(2)}<br>`;
+    });
+    
+    document.getElementById('projection-results').innerHTML = resultsHTML;
+    document.getElementById('investment-projections').style.display = 'block';
+    
+    updateConsole('Investment projections calculated for 3, 5, 10, 15, 20, and 25 years.');
+}
+
+function calculateInvestmentValue(currentValue, monthlyContribution, annualReturnRate, years) {
+    // Compound interest formula with monthly contributions
+    // A = P(1 + r/n)^(nt) + PMT × [((1 + r/n)^(nt) - 1) / (r/n)]
+    // Where: P = principal, r = annual rate, n = compounding periods per year, t = years, PMT = monthly payment
+    
+    if (annualReturnRate === 0) {
+        // Simple case: no interest, just contributions
+        return currentValue + (monthlyContribution * years * 12);
+    }
+    
+    const r = annualReturnRate / 100; // Convert to decimal
+    const n = 12; // Monthly compounding
+    const t = years;
+    const ratePerPeriod = r / n;
+    const totalPeriods = n * t;
+    
+    // Future value of current amount (lump sum)
+    const futureValueLumpSum = currentValue * Math.pow(1 + ratePerPeriod, totalPeriods);
+    
+    // Future value of monthly contributions (annuity)
+    let futureValueAnnuity = 0;
+    if (monthlyContribution > 0) {
+        futureValueAnnuity = monthlyContribution * ((Math.pow(1 + ratePerPeriod, totalPeriods) - 1) / ratePerPeriod);
+    }
+    
+    return futureValueLumpSum + futureValueAnnuity;
 }
 
 // ===== ADJUST EXPENSE FUNCTIONS =====
@@ -1918,8 +2071,8 @@ function updateUI() {
     }
     
     // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
-    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
-    if (stupidExpenseCount >= 3 && !state.expenseCategoriesEnabled) {
+    const stupidExpenseCount2 = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+    if (stupidExpenseCount2 >= 3 && !state.expenseCategoriesEnabled) {
         document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
     } else if (state.expenseCategoriesEnabled) {
         document.getElementById('btn-enable-expense-categories').classList.add('hidden');
@@ -1927,9 +2080,9 @@ function updateUI() {
     
     // Show/hide Enable Custom Mandatory Expenses button (unlocks when all unlocked types have at least one entry)
     if (state.expenseCategoriesEnabled && !state.customMandatoryEnabled) {
-        const addedTypes = new Set(state.expenses.map(e => e.type));
+        const addedTypes2 = new Set(state.expenses.map(e => e.type));
         const hasAllUnlocked = state.expenseTypes.every(type => 
-            Array.from(addedTypes).some(t => t.includes(type))
+            Array.from(addedTypes2).some(t => t.includes(type))
         );
         if (hasAllUnlocked) {
             document.getElementById('btn-enable-custom-mandatory').classList.remove('hidden');
@@ -1991,6 +2144,16 @@ function updateUI() {
                 document.getElementById('btn-enable-employer-match').classList.add('hidden');
                 // Show the employer match input field if already enabled
                 document.getElementById('employer-match-field').classList.remove('hidden');
+                
+                // Check if Investments Engine should be unlocked (employer match > 0)
+                if (state.employerMatchPercentage > 0 && !state.investmentsEngineEnabled) {
+                    document.getElementById('btn-enable-investments-engine').classList.remove('hidden');
+                } else if (state.investmentsEngineEnabled) {
+                    document.getElementById('btn-enable-investments-engine').classList.add('hidden');
+                    // Show the investment engine if already enabled
+                    document.getElementById('investment-engine').classList.remove('hidden');
+                    populateInvestmentsTable();
+                }
             }
         }
     }
