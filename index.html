@@ -373,25 +373,19 @@
             <div class="desc">Add extra income beyond your main salary</div>
         </button>
         
-        <!-- 401k Withholdings input (appears after Enable 401k Withholding) -->
-        <div id="withholding-form" class="hidden" style="margin-top: 8px; padding: 6px; border: 1px solid #ccc; background: #fafafa;">
-            <label>401k Withholdings (%)</label>
-            <input type="text" id="withholding-input" placeholder="Enter percentage (e.g., 5)" 
-                   oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
-            <div id="employer-match-field" class="hidden">
-                <label>Employer Match (%)</label>
-                <input type="text" id="employer-match-input" placeholder="Enter percentage (e.g., 3)" 
-                       oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
-            </div>
-            <div class="form-buttons">
-                <button class="button2" onclick="saveWithholding()">Save</button>
-                <button class="button2" onclick="cancelWithholdingEdit()">Cancel</button>
-            </div>
-        </div>
-        
         <div id="income-form">
             <label>Monthly Income ($)</label>
             <input type="number" id="income-amount" min="0" step="0.01">
+            <div id="withholding-inputs" class="hidden">
+                <label>401k Withholdings (%)</label>
+                <input type="text" id="withholding-input" placeholder="Enter percentage (e.g., 5)" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                <div id="employer-match-field" class="hidden">
+                    <label>Employer Match (%)</label>
+                    <input type="text" id="employer-match-input" placeholder="Enter percentage (e.g., 3)" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                </div>
+            </div>
             <div class="form-buttons">
                 <button class="button2" onclick="addIncome()">Add</button>
                 <button class="button2" onclick="hideIncomeForm()">Cancel</button>
@@ -893,10 +887,9 @@ function enableCustomSavings() {
 
 function enableWithholding() {
     state.withholdingEnabled = true;
-    document.getElementById('withholding-form').classList.remove('hidden');
     saveGame();
     updateUI();
-    updateConsole('401k withholding calculator enabled. Enter your withholding percentage.');
+    updateConsole('401k withholding calculator enabled. Edit your income to set withholding percentage.');
 }
 
 function enableEmployerMatch() {
@@ -927,17 +920,46 @@ function showIncomeForm() {
     if (state.income > 0) {
         document.getElementById('income-amount').value = state.income;
     }
+    // Show withholding inputs if withholding is enabled
+    if (state.withholdingEnabled) {
+        document.getElementById('withholding-inputs').classList.remove('hidden');
+        document.getElementById('withholding-input').value = state.withholdingPercentage || '';
+        if (state.employerMatchEnabled) {
+            document.getElementById('employer-match-field').classList.remove('hidden');
+            document.getElementById('employer-match-input').value = state.employerMatchPercentage || '';
+        }
+    }
 }
 
 function hideIncomeForm() {
     document.getElementById('income-form').style.display = 'none';
     document.getElementById('btn-income').classList.remove('hidden');
+    document.getElementById('withholding-inputs').classList.add('hidden');
 }
 
 function addIncome() {
     const amount = parseFloat(document.getElementById('income-amount').value);
     if (amount > 0) {
         state.income = amount;
+        
+        // Save withholding percentage if enabled
+        if (state.withholdingEnabled) {
+            const withholdingInput = document.getElementById('withholding-input').value;
+            const percentage = parseFloat(withholdingInput);
+            if (!isNaN(percentage) && percentage >= 0 && percentage <= 100) {
+                state.withholdingPercentage = percentage;
+            }
+            
+            // Save employer match if enabled
+            if (state.employerMatchEnabled) {
+                const matchInput = document.getElementById('employer-match-input').value;
+                const matchPercentage = parseFloat(matchInput);
+                if (!isNaN(matchPercentage) && matchPercentage >= 0 && matchPercentage <= 100) {
+                    state.employerMatchPercentage = matchPercentage;
+                }
+            }
+        }
+        
         saveGame();
         updateUI();
         hideIncomeForm();
@@ -986,40 +1008,6 @@ function deleteAdditionalIncome(index) {
         updateUI();
         updateConsole('Deleted additional income stream: ' + income.name);
     }
-}
-
-// ===== 401K WITHHOLDING FUNCTIONS =====
-
-function saveWithholding() {
-    const input = document.getElementById('withholding-input').value;
-    const percentage = parseFloat(input);
-    
-    if (!isNaN(percentage) && percentage >= 0 && percentage <= 100) {
-        state.withholdingPercentage = percentage;
-        
-        // Save employer match if enabled
-        if (state.employerMatchEnabled) {
-            const matchInput = document.getElementById('employer-match-input').value;
-            const matchPercentage = parseFloat(matchInput);
-            if (!isNaN(matchPercentage) && matchPercentage >= 0 && matchPercentage <= 100) {
-                state.employerMatchPercentage = matchPercentage;
-            }
-        }
-        
-        saveGame();
-        updateUI();
-        updateConsole('401k withholding set to ' + percentage.toFixed(2) + '%');
-    } else {
-        alert('Please enter a valid percentage (0-100).');
-    }
-}
-
-function cancelWithholdingEdit() {
-    document.getElementById('withholding-input').value = state.withholdingPercentage;
-    if (state.employerMatchEnabled) {
-        document.getElementById('employer-match-input').value = state.employerMatchPercentage;
-    }
-    updateUI();
 }
 
 // ===== EXPENSE FUNCTIONS =====
@@ -1310,38 +1298,49 @@ function calculateRetirement() {
     
     const years = retireAge - age;
     const monthlyRate = returnRate / 100 / 12;
-    let futureBalance = balance;
+    const monthlyInflation = inflationRate / 100 / 12;
     
-    // Calculate nominal and real (inflation-adjusted) balances
     let projectionData = [];
     let nominalBalance = balance;
-    let realBalance = balance;
+    let months = years * 12;
     
-    for (let i = 1; i <= years * 12; i++) {
+    for (let i = 1; i <= months; i++) {
         nominalBalance = nominalBalance * (1 + monthlyRate) + contribution;
-        realBalance = realBalance * (1 + monthlyRate - inflationRate / 100) + contribution;
         
         if (i % 12 === 0) { // Store yearly data points
+            const yearIndex = i / 12;
+            const realValue = nominalBalance / Math.pow(1 + monthlyInflation, i);
             projectionData.push({
-                year: Math.floor(i / 12),
-                age: age + Math.floor(i / 12),
+                year: yearIndex,
+                age: currentAge + yearIndex,
                 nominal: nominalBalance,
-                real: realBalance
+                real: realValue
             });
         }
     }
     
-    const finalRealBalance = projectionData[projectionData.length - 1]?.real || balance;
+    // Calculate real (inflation-adjusted) final balance
+    const realFinalBalance = nominalBalance / Math.pow(1 + monthlyInflation, months);
     
-    // Display the result in today's dollars (real value)
-    document.getElementById('ret-result-balance').textContent = finalRealBalance.toFixed(2);
-    document.getElementById('ret-result-inflation').textContent = inflationRate.toFixed(1);
+    // Display result
+    document.getElementById('ret-result-balance').textContent = formatCurrency(realFinalBalance);
+    document.getElementById('ret-result-inflation').textContent = inflationRate;
     document.getElementById('retirement-result').style.display = 'block';
     
     // Draw the graph
-    drawProjectionGraph(projectionData, age, retireAge);
+    drawProjectionGraph(projectionData, currentAge, retirementAge);
     
-    updateConsole('Retirement projection calculated: $' + finalRealBalance.toFixed(2) + ' in today\'s dollars at age ' + retireAge + '.');
+    updateConsole('Retirement projection calculated: $' + formatCurrency(realFinalBalance) + ' in today\'s dollars at age ' + retirementAge + '.');
+}
+
+function formatCurrency(value) {
+    if (value >= 1000000) {
+        return (value / 1000000).toFixed(1) + 'M';
+    } else if (value >= 1000) {
+        return (value / 1000).toFixed(1) + 'K';
+    } else {
+        return value.toFixed(2);
+    }
 }
 
 function drawProjectionGraph(data, startAge, endAge) {
@@ -1405,10 +1404,31 @@ function drawProjectionGraph(data, startAge, endAge) {
     }
     ctx.fillText('Age ' + endAge, width - padding, height - padding + 15);
     
-    // Y-axis: max value
+    // Y-axis: show $0 at bottom and max at top, plus intermediate labels
     ctx.textAlign = 'right';
-    ctx.fillText('$' + Math.round(maxValue).toLocaleString(), padding - 5, padding + 5);
     ctx.fillText('$0', padding - 5, height - padding);
+    ctx.fillText('$' + formatCurrency(maxValue), padding - 5, padding + 5);
+    
+    // Add 2-3 intermediate Y-axis labels for better readability
+    const numIntermediate = 3;
+    for (let i = 1; i <= numIntermediate; i++) {
+        const fraction = i / (numIntermediate + 1);
+        const yValue = maxValue * fraction;
+        const yPos = height - padding - (fraction * (height - 2 * padding));
+        
+        // Draw a light grid line
+        ctx.strokeStyle = '#e0e0e0';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(padding, yPos);
+        ctx.lineTo(width - padding, yPos);
+        ctx.stroke();
+        
+        // Draw the label
+        ctx.fillStyle = '#000';
+        ctx.textAlign = 'right';
+        ctx.fillText('$' + formatCurrency(yValue), padding - 5, yPos + 3);
+    }
     
     // Title
     ctx.textAlign = 'center';
@@ -2130,10 +2150,8 @@ function updateUI() {
             console.log('Showing btn-enable-withholding');
             document.getElementById('btn-enable-withholding').classList.remove('hidden');
         } else {
-            console.log('Hiding btn-enable-withholding, showing withholding-form');
+            console.log('Hiding btn-enable-withholding');
             document.getElementById('btn-enable-withholding').classList.add('hidden');
-            // Show the withholding form if enabled
-            document.getElementById('withholding-form').classList.remove('hidden');
             
             // Check if employer match should be unlocked (monthly withholding >= $2000)
             const monthlyWithholding = calculateWithholdingAmount();
