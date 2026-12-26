@@ -378,6 +378,11 @@
             <label>401k Withholdings (%)</label>
             <input type="text" id="withholding-input" placeholder="Enter percentage (e.g., 5)" 
                    oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            <div id="employer-match-field" class="hidden">
+                <label>Employer Match (%)</label>
+                <input type="text" id="employer-match-input" placeholder="Enter percentage (e.g., 3)" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            </div>
             <div class="form-buttons">
                 <button class="button2" onclick="saveWithholding()">Save</button>
                 <button class="button2" onclick="cancelWithholdingEdit()">Cancel</button>
@@ -531,6 +536,7 @@
             <button id="btn-enable-additional-income" class="enable-btn hidden" onclick="enableAdditionalIncome()">Enable Additional Income Streams</button>
             <button id="btn-enable-custom-savings" class="enable-btn hidden" onclick="enableCustomSavings()">Enable Custom Savings Accounts</button>
             <button id="btn-enable-withholding" class="enable-btn hidden" onclick="enableWithholding()">Enable 401k Withholding</button>
+            <button id="btn-enable-employer-match" class="enable-btn hidden" onclick="enableEmployerMatch()">Enable 401k Employer Match</button>
         </div>
     </div>
     
@@ -593,11 +599,13 @@ let state = {
     additionalIncomeEnabled: false,
     customSavingsEnabled: false,
     withholdingEnabled: false,
+    employerMatchEnabled: false,
     income: 0,
     additionalIncomes: [],
     expenses: [],
     savings: [],
     withholdingPercentage: 0,
+    employerMatchPercentage: 0,
     expenseTypes: ['Rent', 'Utilities', 'Cell'],
     unlockedTypes: new Set(['Rent', 'Utilities', 'Cell']),
     editingIndex: -1,
@@ -625,11 +633,13 @@ function loadGame() {
         state.additionalIncomeEnabled = parsed.additionalIncomeEnabled || false;
         state.customSavingsEnabled = parsed.customSavingsEnabled || false;
         state.withholdingEnabled = parsed.withholdingEnabled || false;
+        state.employerMatchEnabled = parsed.employerMatchEnabled || false;
         state.income = parsed.income || 0;
         state.additionalIncomes = parsed.additionalIncomes || [];
         state.expenses = parsed.expenses || [];
         state.savings = parsed.savings || [];
         state.withholdingPercentage = parsed.withholdingPercentage || 0;
+        state.employerMatchPercentage = parsed.employerMatchPercentage || 0;
         state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
     }
 }
@@ -653,11 +663,13 @@ function saveGame() {
         additionalIncomeEnabled: state.additionalIncomeEnabled,
         customSavingsEnabled: state.customSavingsEnabled,
         withholdingEnabled: state.withholdingEnabled,
+        employerMatchEnabled: state.employerMatchEnabled,
         income: state.income,
         additionalIncomes: state.additionalIncomes,
         expenses: state.expenses,
         savings: state.savings,
         withholdingPercentage: state.withholdingPercentage,
+        employerMatchPercentage: state.employerMatchPercentage,
         unlockedTypes: Array.from(state.unlockedTypes)
     }));
 }
@@ -821,6 +833,15 @@ function enableWithholding() {
     updateConsole('401k withholding calculator enabled. Enter your withholding percentage.');
 }
 
+function enableEmployerMatch() {
+    state.employerMatchEnabled = true;
+    // Show the employer match input field inside the withholding form
+    document.getElementById('employer-match-field').classList.remove('hidden');
+    saveGame();
+    updateUI();
+    updateConsole('401k Employer Match enabled. Enter your employer match percentage.');
+}
+
 // ===== INCOME FUNCTIONS =====
 
 function showIncomeForm() {
@@ -899,6 +920,16 @@ function saveWithholding() {
     
     if (!isNaN(percentage) && percentage >= 0 && percentage <= 100) {
         state.withholdingPercentage = percentage;
+        
+        // Save employer match if enabled
+        if (state.employerMatchEnabled) {
+            const matchInput = document.getElementById('employer-match-input').value;
+            const matchPercentage = parseFloat(matchInput);
+            if (!isNaN(matchPercentage) && matchPercentage >= 0 && matchPercentage <= 100) {
+                state.employerMatchPercentage = matchPercentage;
+            }
+        }
+        
         saveGame();
         updateUI();
         updateConsole('401k withholding set to ' + percentage.toFixed(2) + '%');
@@ -909,6 +940,9 @@ function saveWithholding() {
 
 function cancelWithholdingEdit() {
     document.getElementById('withholding-input').value = state.withholdingPercentage;
+    if (state.employerMatchEnabled) {
+        document.getElementById('employer-match-input').value = state.employerMatchPercentage;
+    }
     updateUI();
 }
 
@@ -1228,16 +1262,55 @@ function calculateWithholdingAmount() {
     return (totalIncome * state.withholdingPercentage) / 100;
 }
 
+function calculateEmployerMatchAmount() {
+    if (!state.employerMatchEnabled || !state.withholdingEnabled) return 0;
+    const employeeContribution = calculateWithholdingAmount();
+    return (employeeContribution * state.employerMatchPercentage) / 100;
+}
+
+function calculateTotal401kContribution() {
+    if (!state.withholdingEnabled) return 0;
+    const employeeAmount = calculateWithholdingAmount();
+    const employerAmount = calculateEmployerMatchAmount();
+    return employeeAmount + employerAmount;
+}
+
 function calculateLeftover() {
     if (!state.leftoverEnabled) return null;
     const totalIncome = calculateTotalIncome();
     const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
     const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
     const withholdingAmount = calculateWithholdingAmount();
+    // Note: Employer match is NOT subtracted from leftover
     return totalIncome - totalExpenses - totalSavings - withholdingAmount;
 }
 
-// ===== UI UPDATE =====
+// ===== CHECK FOR UNLOCKS =====
+
+function checkUnlocks() {
+    const addedTypes = new Set(state.expenses.map(e => e.type));
+    
+    // Check if all initial types (Rent, Utilities, Cell) are added
+    const hasInitial = ['Rent', 'Utilities', 'Cell'].every(t => addedTypes.has(t));
+    if (hasInitial && state.internetEnabled && !state.unlockedTypes.has('Internet')) {
+        state.unlockedTypes.add('Internet');
+        saveGame();
+    }
+    
+    // Check if Internet is added and vehicular is enabled
+    if (addedTypes.has('Internet') && state.vehicularEnabled) {
+        ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
+            if (!state.expenseTypes.includes(t)) {
+                state.expenseTypes.push(t);
+            }
+            state.unlockedTypes.add(t);
+        });
+    }
+    
+    saveGame();
+}
+
+// ===== UPDATE UI =====
 
 function updateUI() {
     // Update income display (including additional incomes if enabled)
@@ -1246,8 +1319,23 @@ function updateUI() {
     
     // Update withholding display
     if (state.withholdingEnabled) {
-        const withholdingAmount = calculateWithholdingAmount();
-        document.getElementById('withholding-display').textContent = withholdingAmount.toFixed(2);
+        let displayAmount;
+        let labelText;
+        
+        if (state.employerMatchEnabled) {
+            // Show combined employee + employer contributions
+            const totalContribution = calculateTotal401kContribution();
+            displayAmount = totalContribution.toFixed(2);
+            labelText = 'Monthly 401k Contributions: $';
+        } else {
+            // Show employee withholding only
+            const withholdingAmount = calculateWithholdingAmount();
+            displayAmount = withholdingAmount.toFixed(2);
+            labelText = 'Monthly 401k Withholdings: $';
+        }
+        
+        document.getElementById('withholding-display').textContent = displayAmount;
+        document.getElementById('withholding-header').innerHTML = labelText + '<span id="withholding-display">' + displayAmount + '</span>';
         document.getElementById('withholding-header').classList.remove('hidden');
     } else {
         document.getElementById('withholding-header').classList.add('hidden');
@@ -1587,6 +1675,16 @@ function updateUI() {
             document.getElementById('btn-enable-withholding').classList.add('hidden');
             // Show the withholding form if enabled
             document.getElementById('withholding-form').classList.remove('hidden');
+            
+            // Check if employer match should be unlocked (monthly withholding >= $2000)
+            const monthlyWithholding = calculateWithholdingAmount();
+            if (monthlyWithholding >= 2000 && !state.employerMatchEnabled) {
+                document.getElementById('btn-enable-employer-match').classList.remove('hidden');
+            } else if (state.employerMatchEnabled) {
+                document.getElementById('btn-enable-employer-match').classList.add('hidden');
+                // Show the employer match input field if already enabled
+                document.getElementById('employer-match-field').classList.remove('hidden');
+            }
         }
     }
 }
