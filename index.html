@@ -4,8 +4,2175 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stupid Simple Monthly Budget</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 12px;
+            background: #fff;
+            color: #000;
+            line-height: 1.4;
+            padding: 8px;
+        }
+        
+        /* Black console header - like Paperclips */
+        #consoleDiv {
+            background: black;
+            width: 100%;
+            padding: 4px 8px;
+            margin-bottom: 8px;
+        }
+        
+        #consoleDiv p {
+            font-family: "Lucida Sans Typewriter", "Lucida Console", Monaco, "Bitstream Vera Sans Mono", monospace;
+            font-size: 12px;
+            color: white;
+            margin: 0;
+        }
+        
+        #consoleDiv .old {
+            color: grey;
+        }
+        
+        /* Top stats bar */
+        #topDiv {
+            width: 100%;
+            padding: 4px 8px;
+            background: #f0f0f0;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 8px;
+        }
+        
+        #topDiv h2 {
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 70%;
+            margin: 4px 0;
+        }
+        
+        /* Three column layout - compact, top-left */
+        #columns {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        
+        #leftColumn {
+            width: 275px;
+            flex-shrink: 0;
+        }
+        
+        #centerColumn {
+            width: 275px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #rightColumn {
+            width: 320px;
+            flex-shrink: 0;
+        }
+        
+        /* Buttons - tiny, like Paperclips .button2 */
+        .button2 {
+            border: 1px solid #1a1a1a;
+            background: linear-gradient(to bottom, #ffffff, #888888);
+            padding: 2px 4px;
+            border-radius: 2px;
+            box-shadow: rgba(255,255,255,0.4) 0 0px 0, inset rgba(255,255,255,0.4) 0 1px 0;
+            text-shadow: #cccccc 0 1px 0;
+            color: #000000;
+            font-size: 11px;
+            font-family: helvetica, serif;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .button2:hover {
+            border: 1px solid #898989;
+            background: linear-gradient(to bottom, #f7f7f7, #888888);
+        }
+        
+        .button2:active {
+            background: linear-gradient(to bottom, #595959, #d9d9d9);
+            color: #444444;
+        }
+        
+        /* Large project-style buttons for unlocks */
+        .projectButton {
+            border-radius: 0px;
+            display: block;
+            height: 40px;
+            width: 100%;
+            background: #c8c8c8;
+            border: 1px solid rgba(0, 0, 0, 1);
+            outline: none;
+            margin-bottom: 4px;
+            font-size: 12px;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            cursor: pointer;
+            text-align: left;
+            padding: 4px 8px;
+        }
+        
+        .projectButton:hover {
+            background: #d1d1d1;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+        }
+        
+        .projectButton:active {
+            background: #b8b8b8;
+        }
+        
+        .projectButton .desc {
+            font-size: 10px;
+            color: #444;
+        }
+        
+        /* Enable buttons - at bottom of center column */
+        #enable-buttons {
+            margin-top: auto;
+            padding-top: 20px;
+        }
+        
+        .enable-btn {
+            border-radius: 0px;
+            width: 100%;
+            background: #c8c8c8;
+            border: 2px solid #000;
+            font-size: 12px;
+            font-weight: bold;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            cursor: pointer;
+            padding: 6px 12px;
+            margin-bottom: 4px;
+        }
+        
+        .enable-btn:hover {
+            background: #d1d1d1;
+        }
+        
+        /* Section headers */
+        b {
+            font-size: 12px;
+        }
+        
+        hr {
+            display: block;
+            margin-top: 2px;
+            margin-bottom: 4px;
+            border-style: inset;
+            border-width: 1px;
+        }
+        
+        /* Forms */
+        #expense-form, #income-form, #savings-form, #stupid-expense-form, #current-savings-form, #custom-expense-form, #additional-income-form {
+            display: none;
+            margin-bottom: 8px;
+            padding: 6px;
+            border: 1px solid #ccc;
+            background: #fafafa;
+        }
+        
+        label {
+            display: block;
+            font-size: 11px;
+            margin-bottom: 2px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 3px;
+            margin-bottom: 4px;
+            border: 1px solid #000;
+            font-family: inherit;
+            font-size: 11px;
+        }
+        
+        .form-buttons {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .form-buttons button {
+            width: auto;
+            padding: 2px 8px;
+        }
+        
+        /* Expense and Savings lists */
+        #expense-list, #savings-list {
+            margin-top: 8px;
+        }
+        
+        .expense-item, .savings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 11px;
+        }
+        
+        .expense-item .actions,
+        .savings-item .actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .expense-item .amount-display,
+        .savings-item .amount-display {
+            cursor: default;
+        }
+        
+        .expense-item input.edit-input,
+        .savings-item input.edit-input {
+            width: 70px;
+            margin: 0;
+            padding: 1px 3px;
+            text-align: right;
+            font-size: 11px;
+            border: 1px solid #000;
+        }
+        
+        .expense-item .edit-btn,
+        .expense-item .delete-btn,
+        .savings-item .edit-btn,
+        .savings-item .delete-btn {
+            font-size: 9px;
+            padding: 1px 4px;
+        }
+        
+        .expense-item .delete-btn,
+        .savings-item .delete-btn {
+            background: linear-gradient(to bottom, #ff6b6b, #cc0000);
+            color: white;
+            border-color: #990000;
+        }
+        
+        .expense-item .delete-btn:hover,
+        .savings-item .delete-btn:hover {
+            background: linear-gradient(to bottom, #ff8888, #dd2222);
+        }
+        
+        /* Center column content */
+        #investment-engine {
+            border: 1px solid grey;
+            padding: 8px;
+            margin-bottom: 10px;
+        }
+        
+        #investment-engine h3 {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        /* Right column - retirement projection */
+        #retirement-projection {
+            border: 1px solid grey;
+            padding: 8px;
+        }
+        
+        #retirement-projection h3 {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        #projection-canvas {
+            width: 100%;
+            height: 200px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+        }
+        
+        /* Retirement calculator form */
+        #retirement-form {
+            display: none;
+            margin-bottom: 8px;
+        }
+        
+        #retirement-form label {
+            display: block;
+            font-size: 10px;
+            margin-bottom: 1px;
+            margin-top: 4px;
+        }
+        
+        #retirement-form input {
+            width: 100%;
+            padding: 2px 4px;
+            margin-bottom: 2px;
+            border: 1px solid #000;
+            font-family: inherit;
+            font-size: 11px;
+        }
+        
+        #retirement-result {
+            display: none;
+            margin-top: 8px;
+            padding: 6px;
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+        }
+        
+        #retirement-result .balance {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        
+        #retirement-result .note {
+            font-size: 9px;
+            color: #666;
+        }
+        
+        .hidden { display: none !important; }
+    </style>
 </head>
 <body>
-<!-- This is a placeholder - the full file is too large to pass here -->
+
+<!-- Black console header -->
+<div id="consoleDiv">
+    <p class="old"><span>&nbsp;.&nbsp;</span><span id="readout3"></span></p>
+    <p class="old"><span>&nbsp;.&nbsp;</span><span id="readout2"></span></p>
+    <p><span>&nbsp;>&nbsp;</span><span id="readout1">Welcome to Stupid Simple Monthly Budget</span><span id="cursor" style="animation: pulsate 0.5s ease-out infinite;">|</span></p>
+</div>
+
+<style>
+@keyframes pulsate {
+    0% { opacity: 0.0; }
+    50% { opacity: 1.0; }
+    100% { opacity: 0.0; }
+}
+</style>
+
+<!-- Top stats bar -->
+<div id="topDiv">
+    <h2>Monthly Income: $<span id="income-display">0</span></h2>
+    <h2 id="withholding-header" class="hidden">Monthly 401k Withholdings: $<span id="withholding-display">0</span></h2>
+    <h2 id="leftover-header" class="hidden">$ Leftover: $<span id="leftover-display">0</span></h2>
+</div>
+
+<!-- Three column layout -->
+<div id="columns">
+    
+    <!-- LEFT COLUMN: Expenses and Savings -->
+    <div id="leftColumn">
+        <button id="btn-income" class="projectButton hidden" onclick="showIncomeForm()">
+            Add/Edit Monthly Income
+            <div class="desc">Enter your monthly income amount</div>
+        </button>
+        
+        <!-- Additional Income button (appears after Enable Additional Income Streams) -->
+        <button id="btn-additional-income" class="projectButton hidden" onclick="showAdditionalIncomeForm()">
+            Add Additional Income Stream
+            <div class="desc">Add extra income beyond your main salary</div>
+        </button>
+        
+        <div id="income-form">
+            <label>Monthly Income ($)</label>
+            <input type="number" id="income-amount" min="0" step="0.01">
+            <div id="withholding-inputs" class="hidden">
+                <label>401k Withholdings (%)</label>
+                <input type="text" id="withholding-input" placeholder="Enter percentage (e.g., 5)" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                <div id="employer-match-field" class="hidden">
+                    <label>Employer Match (%)</label>
+                    <input type="text" id="employer-match-input" placeholder="Enter percentage (e.g., 3)" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                </div>
+            </div>
+            <div class="form-buttons">
+                <button class="button2" onclick="addIncome()">Add</button>
+                <button class="button2" onclick="hideIncomeForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <!-- Additional Income Stream form (appears after Enable Additional Income Streams) -->
+        <div id="additional-income-form">
+            <label>Income Stream Name</label>
+            <input type="text" id="additional-income-name" maxlength="45" placeholder="e.g., Freelance, Rental Income...">
+            <label>Amount ($)</label>
+            <input type="number" id="additional-income-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addAdditionalIncome()">Add</button>
+                <button class="button2" onclick="hideAdditionalIncomeForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <button id="btn-expense" class="projectButton hidden" onclick="showExpenseForm()">
+            Add Expense
+            <div class="desc">Track a monthly expense</div>
+        </button>
+        
+        <div id="expense-form">
+            <label>Type</label>
+            <select id="expense-type"></select>
+            <label>Amount ($)</label>
+            <input type="number" id="expense-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addExpense()">Add</button>
+                <button class="button2" onclick="hideExpenseForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <!-- Custom Mandatory Expense form (appears after Enable Custom Mandatory Expenses) -->
+        <div id="custom-expense-form">
+            <label>Type (alphanumeric, max 45 chars)</label>
+            <input type="text" id="custom-expense-type" maxlength="45" placeholder="My custom expense...">
+            <label>Amount ($)</label>
+            <input type="number" id="custom-expense-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addCustomExpense()">Add</button>
+                <button class="button2" onclick="hideCustomExpenseForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <!-- Add Stupid Expenses button + form (appears after Enable Add Stupid Expenses) -->
+        <button id="btn-stupid-expense" class="projectButton hidden" onclick="showStupidExpenseForm()">
+            Add Stupid Expenses
+            <div class="desc">Track those wasteful purchases</div>
+        </button>
+        
+        <div id="stupid-expense-form">
+            <label>Type (alphanumeric, max 45 chars)</label>
+            <input type="text" id="stupid-expense-type" maxlength="45" placeholder="Energy drinks, fashion, movies...">
+            <label>Amount ($)</label>
+            <input type="number" id="stupid-expense-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addStupidExpense()">Add</button>
+                <button class="button2" onclick="hideStupidExpenseForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <!-- Add Monthly Savings button + form (appears after Enable Add Savings) -->
+        <button id="btn-savings" class="projectButton hidden" onclick="showSavingsForm()">
+            Add/Edit Monthly Savings
+            <div class="desc">Add a monthly savings or emergency fund entry</div>
+        </button>
+        
+        <div id="savings-form">
+            <label>Type</label>
+            <select id="savings-type">
+                <option value="Savings deposit">Savings deposit</option>
+                <option value="Emergency Fund deposit">Emergency Fund deposit</option>
+            </select>
+            <label>Amount ($)</label>
+            <input type="number" id="savings-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addSavingsEntry()">Add</button>
+                <button class="button2" onclick="hideSavingsForm()">Cancel</button>
+            </div>
+        </div>
+        
+        <b>Expenses</b>
+        <hr>
+        <div id="expense-list"></div>
+        
+        <br>
+        
+        <b>Savings</b>
+        <hr>
+        <div id="savings-list"></div>
+        
+        <!-- Additional Income Streams list (appears after Enable Additional Income Streams) -->
+        <div id="additional-income-section" class="hidden" style="margin-top: 12px;">
+            <b>Additional Income Streams</b>
+            <hr>
+            <div id="additional-income-list"></div>
+        </div>
+        
+        <!-- Current Savings display + button (appears after Enable Add/Edit Current Savings) -->
+        <div id="current-savings-display" class="hidden" style="margin-top: 8px; font-weight: bold;">
+            Current Savings Amount: $<span id="current-savings-amount">0</span>
+        </div>
+        
+        <button id="btn-current-savings" class="projectButton hidden" onclick="showCurrentSavingsForm()" style="margin-top: 8px;">
+            Add/Edit Current Savings
+            <div class="desc">Set your total current savings balance</div>
+        </button>
+        
+        <div id="current-savings-form">
+            <label>Current Savings Amount ($)</label>
+            <input type="text" id="current-savings-input" oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            <div class="form-buttons">
+                <button class="button2" onclick="saveCurrentSavings()">Add</button>
+                <button class="button2" onclick="hideCurrentSavingsForm()">Cancel</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- CENTER COLUMN: Investment Engine + Enable Buttons -->
+    <div id="centerColumn">
+        <div id="investment-engine" class="hidden">
+            <h3>Investment Engine</h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 8px;">
+                <thead>
+                    <tr style="background: #f0f0f0; border-bottom: 1px solid #ccc;">
+                        <th style="padding: 4px; text-align: left;">Type</th>
+                        <th style="padding: 4px; text-align: right;">Current Value ($)</th>
+                        <th style="padding: 4px; text-align: right;">Monthly Contribution ($)</th>
+                        <th style="padding: 4px; text-align: right;">Expected Return (%)</th>
+                        <th style="padding: 4px; text-align: right;">Investment Period (Yrs)</th>
+                    </tr>
+                </thead>
+                <tbody id="investments-table-body">
+                    <!-- Rows will be populated by JavaScript -->
+                </tbody>
+            </table>
+            
+            <button class="button2" onclick="calculateInvestmentProjections()" style="width: 100%; margin-bottom: 8px;">Calculate Projections</button>
+            
+            <div id="investment-projections" style="display: none; padding: 6px; background: #f9f9f9; border: 1px solid #ddd;">
+                <b>Projected Values (Combined):</b><br>
+                <span id="projection-results"></span>
+            </div>
+        </div>
+        
+        <!-- Enable buttons always at bottom of center column -->
+        <div id="enable-buttons">
+            <button id="btn-enable-budget" class="enable-btn" onclick="enableBudget()">Enable Budget</button>
+            <button id="btn-enable-expenses" class="enable-btn hidden" onclick="enableExpenses()">Enable Expenses</button>
+            <button id="btn-enable-internet" class="enable-btn hidden" onclick="enableInternet()">Enable Internet Expense Type</button>
+            <button id="btn-enable-vehicular" class="enable-btn hidden" onclick="enableVehicular()">Enable Vehicular Expenses</button>
+            <button id="btn-enable-adjust" class="enable-btn hidden" onclick="enableAdjust()">Enable Adjust Expense</button>
+            <button id="btn-enable-savings" class="enable-btn hidden" onclick="enableSavingsFeature()">Enable Add Savings</button>
+            <button id="btn-enable-leftover" class="enable-btn hidden" onclick="enableLeftoverFeature()">Enable $ Leftover</button>
+            <button id="btn-enable-stupid-expenses" class="enable-btn hidden" onclick="enableStupidExpenses()">Enable Add Stupid Expenses</button>
+            <button id="btn-enable-current-savings" class="enable-btn hidden" onclick="enableCurrentSavings()">Enable Add/Edit Current Savings</button>
+            <button id="btn-enable-expense-categories" class="enable-btn hidden" onclick="enableExpenseCategories()">Enable Expense Categories</button>
+            <button id="btn-enable-custom-mandatory" class="enable-btn hidden" onclick="enableCustomMandatory()">Enable Custom Mandatory Expenses</button>
+            <button id="btn-enable-retirement" class="enable-btn hidden" onclick="enableRetirementProjection()">Enable Retirement Projection Engine</button>
+            <button id="btn-enable-additional-income" class="enable-btn hidden" onclick="enableAdditionalIncome()">Enable Additional Income Streams</button>
+            <button id="btn-enable-custom-savings" class="enable-btn hidden" onclick="enableCustomSavings()">Enable Custom Savings Accounts</button>
+            <button id="btn-enable-withholding" class="enable-btn hidden" onclick="enableWithholding()">Enable 401k Withholding</button>
+            <button id="btn-enable-employer-match" class="enable-btn hidden" onclick="enableEmployerMatch()">Enable 401k Employer Match</button>
+            <button id="btn-enable-investments-engine" class="enable-btn hidden" onclick="enableInvestmentsEngine()">Enable Investments Engine</button>
+        </div>
+    </div>
+    
+    <!-- RIGHT COLUMN: Retirement Projection + Rental Affordability -->
+    <div id="rightColumn">
+        <!-- Rental Affordability Calculator (appears after Rent expense is added) -->
+        <div id="rental-affordability" class="hidden" style="border: 1px solid grey; padding: 8px; margin-bottom: 10px;">
+            <h3>Rental Affordability Calculator</h3>
+            <p style="font-size: 10px; color: #666; margin-bottom: 8px;">The "3x Rent Rule" suggests your monthly rent should not exceed one-third of your gross monthly income.</p>
+            
+            <canvas id="rental-canvas" width="300" height="200" style="width: 100%; border: 1px solid #ddd; background: #fafafa;"></canvas>
+            
+            <div id="rental-result" style="margin-top: 8px; font-size: 11px;">
+                <div id="rental-verdict" style="font-weight: bold; margin-bottom: 4px;"></div>
+                <div id="rental-details" style="color: #666;"></div>
+            </div>
+            
+            <button class="button2" onclick="calculateRentalAffordability()" style="width: auto; float: right; margin-top: 8px;">Recalculate</button>
+            <div style="clear: both;"></div>
+        </div>
+        
+        <div id="retirement-projection">
+            <h3>Retirement Projection</h3>
+            
+            <!-- Calculator form (shown after Enable Retirement Projection Engine) -->
+            <div id="retirement-form">
+                <label>Current Age</label>
+                <input type="number" id="ret-age" min="1" max="100" value="25">
+                
+                <label>Retirement Age</label>
+                <input type="number" id="ret-retire-age" min="1" max="100" value="65">
+                
+                <label>Current Balance ($)</label>
+                <input type="number" id="ret-balance" min="0" step="0.01" value="0">
+                
+                <label>Monthly Contribution ($)</label>
+                <input type="number" id="ret-contribution" min="0" step="0.01" value="0">
+                
+                <label>Expected Annual Return (%)</label>
+                <input type="number" id="ret-return" min="0" max="100" step="0.1" value="8">
+                
+                <label>Inflation Rate (%)</label>
+                <input type="number" id="ret-inflation" min="0" max="100" step="0.1" value="4">
+                
+                <button class="button2" onclick="calculateRetirement()" style="width: 100%; margin-top: 6px;">Calculate</button>
+            </div>
+            
+            <!-- Result display -->
+            <div id="retirement-result">
+                <div class="balance">Projected Retirement Balance: $<span id="ret-result-balance">0</span></div>
+                <div class="note">In today's dollars (adjusted for <span id="ret-result-inflation">0</span>% inflation)</div>
+            </div>
+            
+            <canvas id="projection-canvas"></canvas>
+        </div>
+    </div>
+    
+</div>
+
+<script>
+// Game state
+let state = {
+    budgetEnabled: false,
+    expensesEnabled: false,
+    internetEnabled: false,
+    vehicularEnabled: false,
+    adjustEnabled: false,
+    savingsEnabled: false,
+    leftoverEnabled: false,
+    stupidExpensesEnabled: false,
+    currentSavingsEnabled: false,
+    currentSavings: 0,
+    expenseCategoriesEnabled: false,
+    customMandatoryEnabled: false,
+    retirementEnabled: false,
+    additionalIncomeEnabled: false,
+    customSavingsEnabled: false,
+    withholdingEnabled: false,
+    employerMatchEnabled: false,
+    rentalAffordabilityEnabled: false,
+    investmentsEngineEnabled: false,
+    income: 0,
+    additionalIncomes: [],
+    expenses: [],
+    savings: [],
+    investments: [
+        { type: 'Brokerage', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'Bonds', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'HYSA', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'CD', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'Commodities', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 },
+        { type: 'Crypto', currentValue: 0, monthlyContribution: 0, returnRate: 0, investmentPeriod: 0 }
+    ],
+    withholdingPercentage: 0,
+    employerMatchPercentage: 0,
+    expenseTypes: ['Rent', 'Utilities', 'Cell'],
+    unlockedTypes: new Set(['Rent', 'Utilities', 'Cell']),
+    editingIndex: -1,
+    editingSavingsIndex: -1
+};
+
+// Load from localStorage
+function loadGame() {
+    const saved = localStorage.getItem('budgetGame');
+    if (saved) {
+        const parsed = JSON.parse(saved);
+        state.budgetEnabled = parsed.budgetEnabled || false;
+        state.expensesEnabled = parsed.expensesEnabled || false;
+        state.internetEnabled = parsed.internetEnabled || false;
+        state.vehicularEnabled = parsed.vehicularEnabled || false;
+        state.adjustEnabled = parsed.adjustEnabled || false;
+        state.savingsEnabled = parsed.savingsEnabled || false;
+        state.leftoverEnabled = parsed.leftoverEnabled || false;
+        state.stupidExpensesEnabled = parsed.stupidExpensesEnabled || false;
+        state.currentSavingsEnabled = parsed.currentSavingsEnabled || false;
+        state.currentSavings = parsed.currentSavings || 0;
+        state.expenseCategoriesEnabled = parsed.expenseCategoriesEnabled || false;
+        state.customMandatoryEnabled = parsed.customMandatoryEnabled || false;
+        state.retirementEnabled = parsed.retirementEnabled || false;
+        state.additionalIncomeEnabled = parsed.additionalIncomeEnabled || false;
+        state.customSavingsEnabled = parsed.customSavingsEnabled || false;
+        state.withholdingEnabled = parsed.withholdingEnabled || false;
+        state.employerMatchEnabled = parsed.employerMatchEnabled || false;
+        state.rentalAffordabilityEnabled = parsed.rentalAffordabilityEnabled || false;
+        state.investmentsEngineEnabled = parsed.investmentsEngineEnabled || false;
+        state.income = parsed.income || 0;
+        state.additionalIncomes = parsed.additionalIncomes || [];
+        state.expenses = parsed.expenses || [];
+        state.savings = parsed.savings || [];
+        // Load investments if they exist, otherwise use defaults
+        if (parsed.investments && Array.isArray(parsed.investments)) {
+            state.investments = parsed.investments;
+        }
+        state.withholdingPercentage = parsed.withholdingPercentage || 0;
+        state.employerMatchPercentage = parsed.employerMatchPercentage || 0;
+        state.unlockedTypes = new Set(parsed.unlockedTypes || ['Rent', 'Utilities', 'Cell']);
+    }
+}
+
+// Save to localStorage
+function saveGame() {
+    localStorage.setItem('budgetGame', JSON.stringify({
+        budgetEnabled: state.budgetEnabled,
+        expensesEnabled: state.expensesEnabled,
+        internetEnabled: state.internetEnabled,
+        vehicularEnabled: state.vehicularEnabled,
+        adjustEnabled: state.adjustEnabled,
+        savingsEnabled: state.savingsEnabled,
+        leftoverEnabled: state.leftoverEnabled,
+        stupidExpensesEnabled: state.stupidExpensesEnabled,
+        currentSavingsEnabled: state.currentSavingsEnabled,
+        currentSavings: state.currentSavings,
+        expenseCategoriesEnabled: state.expenseCategoriesEnabled,
+        customMandatoryEnabled: state.customMandatoryEnabled,
+        retirementEnabled: state.retirementEnabled,
+        additionalIncomeEnabled: state.additionalIncomeEnabled,
+        customSavingsEnabled: state.customSavingsEnabled,
+        withholdingEnabled: state.withholdingEnabled,
+        employerMatchEnabled: state.employerMatchEnabled,
+        rentalAffordabilityEnabled: state.rentalAffordabilityEnabled,
+        investmentsEngineEnabled: state.investmentsEngineEnabled,
+        income: state.income,
+        additionalIncomes: state.additionalIncomes,
+        expenses: state.expenses,
+        savings: state.savings,
+        investments: state.investments,
+        withholdingPercentage: state.withholdingPercentage,
+        employerMatchPercentage: state.employerMatchPercentage,
+        unlockedTypes: Array.from(state.unlockedTypes)
+    }));
+}
+
+// Console readout updates - rolling console that keeps only 3 lines
+function updateConsole(msg) {
+    const readout1 = document.getElementById('readout1');
+    const readout2 = document.getElementById('readout2');
+    const readout3 = document.getElementById('readout3');
+    
+    // Shift messages up: current line 1 moves to line 2, current line 2 moves to line 3
+    // New message goes to line 1 (the active line with cursor)
+    
+    const currentLine1 = readout1.textContent;
+    const currentLine2 = readout2.textContent;
+    
+    // Shift: line 2 -> line 3, line 1 -> line 2
+    readout3.textContent = currentLine2;
+    readout2.textContent = currentLine1;
+    
+    // New message goes to line 1 (the active line with cursor)
+    readout1.textContent = msg;
+}
+
+// ===== ENABLE BUTTONS =====
+
+function enableBudget() {
+    state.budgetEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Budget enabled. Add your monthly income.');
+}
+
+function enableExpenses() {
+    state.expensesEnabled = true;
+    
+    // Check if user has a Rent expense - unlock Rental Affordability Calculator
+    const rentExpense = state.expenses.find(e => e.type.includes('Rent'));
+    if (rentExpense && !state.rentalAffordabilityEnabled) {
+        state.rentalAffordabilityEnabled = true;
+        document.getElementById('rental-affordability').classList.remove('hidden');
+        // Auto-calculate and draw the graph
+        setTimeout(() => calculateRentalAffordability(), 100);
+    }
+    
+    saveGame();
+    updateUI();
+    updateConsole('Expenses enabled. Start tracking your spending.');
+}
+
+function enableInternet() {
+    state.internetEnabled = true;
+    if (!state.expenseTypes.includes('Internet')) {
+        state.expenseTypes.push('Internet');
+    }
+    state.unlockedTypes.add('Internet');
+    saveGame();
+    updateUI();
+    updateConsole('Internet expense type unlocked.');
+}
+
+function enableVehicular() {
+    state.vehicularEnabled = true;
+    ['Car Loan', 'Car Insurance', 'Gas'].forEach(t => {
+        if (!state.expenseTypes.includes(t)) {
+            state.expenseTypes.push(t);
+        }
+        state.unlockedTypes.add(t);
+    });
+    saveGame();
+    updateUI();
+    updateConsole('Vehicular expenses unlocked.');
+}
+
+function enableAdjust() {
+    state.adjustEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Expense adjustment enabled. Click Edit on any expense to change its amount.');
+}
+
+function enableSavingsFeature() {
+    state.savingsEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Savings feature enabled.');
+}
+
+function enableLeftoverFeature() {
+    state.leftoverEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Leftover calculator active.');
+}
+
+function enableStupidExpenses() {
+    state.stupidExpensesEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Stupid expenses feature enabled. Track those wasteful purchases!');
+}
+
+function enableCurrentSavings() {
+    state.currentSavingsEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Current savings tracking enabled. Set your total current savings balance.');
+}
+
+function enableExpenseCategories() {
+    state.expenseCategoriesEnabled = true;
+    // Retroactively prepend (Mandatory) to all non-Stupid expenses
+    state.expenses.forEach(expense => {
+        if (!expense.type.startsWith('(Stupid)') && !expense.type.startsWith('(Stupid Expense)') && !expense.type.startsWith('(Mandatory)')) {
+            expense.type = '(Mandatory) ' + expense.type;
+        }
+    });
+    saveGame();
+    updateUI();
+    updateConsole('Expense categories enabled. Mandatory expenses now labeled.');
+}
+
+function enableCustomMandatory() {
+    state.customMandatoryEnabled = true;
+    // Change the Add Expense button to Add Custom Expense
+    const btnExpense = document.getElementById('btn-expense');
+    btnExpense.innerHTML = `
+        Add Custom Expense
+        <div class="desc">Track a custom monthly expense</div>
+    `;
+    saveGame();
+    updateUI();
+    updateConsole('Custom mandatory expenses enabled. Add expenses with custom names.');
+}
+
+function enableRetirementProjection() {
+    state.retirementEnabled = true;
+    document.getElementById('retirement-form').style.display = 'block';
+    saveGame();
+    updateUI();
+    updateConsole('Retirement Projection Engine online. Enter your numbers and calculate.');
+}
+
+// ===== NEW FEATURE ENABLE FUNCTIONS =====
+
+function enableAdditionalIncome() {
+    state.additionalIncomeEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('Additional income streams enabled. Add extra income beyond your main salary.');
+}
+
+function enableCustomSavings() {
+    state.customSavingsEnabled = true;
+    // Change the savings button label and form behavior
+    const btnSavings = document.getElementById('btn-savings');
+    btnSavings.innerHTML = `
+        Add Custom Monthly Savings
+        <div class="desc">Add custom savings accounts with interest rates</div>
+    `;
+    saveGame();
+    updateUI();
+    updateConsole('Custom savings accounts enabled. Add accounts with custom names and interest rates.');
+}
+
+function enableWithholding() {
+    state.withholdingEnabled = true;
+    saveGame();
+    updateUI();
+    updateConsole('401k withholding calculator enabled. Edit your income to set withholding percentage.');
+}
+
+function enableEmployerMatch() {
+    state.employerMatchEnabled = true;
+    // Show the employer match input field inside the withholding form
+    document.getElementById('employer-match-field').classList.remove('hidden');
+    saveGame();
+    updateUI();
+    updateConsole('401k Employer Match enabled. Enter your employer match percentage.');
+}
+
+function enableInvestmentsEngine() {
+    state.investmentsEngineEnabled = true;
+    document.getElementById('investment-engine').classList.remove('hidden');
+    // Populate the investments table
+    populateInvestmentsTable();
+    saveGame();
+    updateUI();
+    updateConsole('Investments Engine enabled. Enter your investment details and calculate projections.');
+}
+
+// ===== INCOME FUNCTIONS =====
+
+function showIncomeForm() {
+    document.getElementById('income-form').style.display = 'block';
+    document.getElementById('btn-income').classList.add('hidden');
+    // Pre-fill with existing income if any
+    if (state.income > 0) {
+        document.getElementById('income-amount').value = state.income;
+    }
+    // Show withholding inputs if withholding is enabled
+    if (state.withholdingEnabled) {
+        document.getElementById('withholding-inputs').classList.remove('hidden');
+        document.getElementById('withholding-input').value = state.withholdingPercentage || '';
+        if (state.employerMatchEnabled) {
+            document.getElementById('employer-match-field').classList.remove('hidden');
+            document.getElementById('employer-match-input').value = state.employerMatchPercentage || '';
+        }
+    }
+}
+
+function hideIncomeForm() {
+    document.getElementById('income-form').style.display = 'none';
+    document.getElementById('btn-income').classList.remove('hidden');
+    document.getElementById('withholding-inputs').classList.add('hidden');
+}
+
+function addIncome() {
+    const amount = parseFloat(document.getElementById('income-amount').value);
+    if (amount > 0) {
+        state.income = amount;
+        
+        // Save withholding percentage if enabled
+        if (state.withholdingEnabled) {
+            const withholdingInput = document.getElementById('withholding-input').value;
+            const percentage = parseFloat(withholdingInput);
+            if (!isNaN(percentage) && percentage >= 0 && percentage <= 100) {
+                state.withholdingPercentage = percentage;
+            }
+            
+            // Save employer match if enabled
+            if (state.employerMatchEnabled) {
+                const matchInput = document.getElementById('employer-match-input').value;
+                const matchPercentage = parseFloat(matchInput);
+                if (!isNaN(matchPercentage) && matchPercentage >= 0 && matchPercentage <= 100) {
+                    state.employerMatchPercentage = matchPercentage;
+                }
+            }
+        }
+        
+        saveGame();
+        updateUI();
+        hideIncomeForm();
+        updateConsole('Monthly income set: $' + amount.toFixed(2));
+    }
+}
+
+// ===== ADDITIONAL INCOME FUNCTIONS =====
+
+function showAdditionalIncomeForm() {
+    document.getElementById('additional-income-form').style.display = 'block';
+    document.getElementById('btn-additional-income').classList.add('hidden');
+}
+
+function hideAdditionalIncomeForm() {
+    document.getElementById('additional-income-form').style.display = 'none';
+    document.getElementById('btn-additional-income').classList.remove('hidden');
+    // Clear form fields
+    document.getElementById('additional-income-name').value = '';
+    document.getElementById('additional-income-amount').value = '';
+}
+
+function addAdditionalIncome() {
+    const name = document.getElementById('additional-income-name').value.trim();
+    const amount = parseFloat(document.getElementById('additional-income-amount').value);
+    
+    if (!name || name.length > 45) {
+        alert('Please enter a valid income stream name (max 45 characters).');
+        return;
+    }
+    
+    if (amount > 0 && name) {
+        state.additionalIncomes.push({ name, amount });
+        saveGame();
+        updateUI();
+        hideAdditionalIncomeForm();
+        updateConsole('Added additional income stream: ' + name + ' $' + amount.toFixed(2));
+    }
+}
+
+function deleteAdditionalIncome(index) {
+    const income = state.additionalIncomes[index];
+    if (confirm('Delete ' + income.name + ' ($' + income.amount.toFixed(2) + ')?')) {
+        state.additionalIncomes.splice(index, 1);
+        saveGame();
+        updateUI();
+        updateConsole('Deleted additional income stream: ' + income.name);
+    }
+}
+
+// ===== EXPENSE FUNCTIONS =====
+
+function showExpenseForm() {
+    if (state.customMandatoryEnabled) {
+        // Custom mandatory mode: show the custom expense form instead of dropdown
+        document.getElementById('custom-expense-form').style.display = 'block';
+        document.getElementById('btn-expense').classList.add('hidden');
+        return;
+    }
+    updateExpenseTypeDropdown();
+    document.getElementById('expense-form').style.display = 'block';
+    document.getElementById('btn-expense').classList.add('hidden');
+}
+
+function hideExpenseForm() {
+    document.getElementById('expense-form').style.display = 'none';
+    document.getElementById('btn-expense').classList.remove('hidden');
+}
+
+function updateExpenseTypeDropdown() {
+    const select = document.getElementById('expense-type');
+    select.innerHTML = '';
+    state.expenseTypes.forEach(type => {
+        if (state.unlockedTypes.has(type)) {
+            const option = document.createElement('option');
+            option.value = type;
+            option.textContent = type;
+            select.appendChild(option);
+        }
+    });
+}
+
+function addExpense() {
+    const amount = parseFloat(document.getElementById('expense-amount').value);
+    const type = document.getElementById('expense-type').value;
+    
+    if (amount > 0 && type) {
+        state.expenses.push({ type, amount });
+        
+        // Check if this is a Rent expense - mark that we have rent data
+        // (Rental Affordability Calculator will unlock later when expenses are enabled)
+        
+        saveGame();
+        updateUI();
+        hideExpenseForm();
+        checkUnlocks();
+        updateConsole('Added expense: ' + type + ' $' + amount.toFixed(2));
+    }
+}
+
+function deleteExpense(index) {
+    const expense = state.expenses[index];
+    if (confirm('Delete ' + expense.type + ' ($' + expense.amount.toFixed(2) + ')?')) {
+        state.expenses.splice(index, 1);
+        saveGame();
+        updateUI();
+        updateConsole('Deleted expense: ' + expense.type);
+    }
+}
+
+// ===== STUPID EXPENSE FUNCTIONS =====
+
+const stupidExpenseQuotes = [
+    ""Beware of little expenses; a small leak will sink a great ship."",
+    ""A budget is telling your money where to go instead of wondering where it went."",
+    ""The budget is like a map of how your money is spent."",
+    ""Know the difference between your necessary and discretionary expenses."",
+    ""I checked my budget and said, 'Who spent all this money?' Oh. It was me.""
+];
+
+function showStupidExpenseForm() {
+    document.getElementById('stupid-expense-form').style.display = 'block';
+    document.getElementById('btn-stupid-expense').classList.add('hidden');
+}
+
+function hideStupidExpenseForm() {
+    document.getElementById('stupid-expense-form').style.display = 'none';
+    document.getElementById('btn-stupid-expense').classList.remove('hidden');
+}
+
+function addStupidExpense() {
+    const typeInput = document.getElementById('stupid-expense-type').value.trim();
+    const amount = parseFloat(document.getElementById('stupid-expense-amount').value);
+    
+    // Validate: alphanumeric only, max 45 chars
+    if (!typeInput || !/^[a-zA-Z0-9\s]+$/.test(typeInput) || typeInput.length > 45) {
+        alert('Type must be alphanumeric (spaces allowed), max 45 characters.');
+        return;
+    }
+    
+    if (amount > 0 && typeInput) {
+        const displayType = '(Stupid) ' + typeInput;
+        state.expenses.push({ type: displayType, amount });
+        saveGame();
+        updateUI();
+        hideStupidExpenseForm();
+        document.getElementById('stupid-expense-type').value = '';
+        document.getElementById('stupid-expense-amount').value = '';
+        
+        // Count stupid expenses to show steering quote (first through fifth)
+        const stupidCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+        if (stupidCount >= 1 && stupidCount <= 5) {
+            updateConsole(stupidExpenseQuotes[stupidCount - 1]);
+        } else {
+            updateConsole('Added stupid expense: ' + displayType + ' $' + amount.toFixed(2));
+        }
+    }
+}
+
+// ===== SAVINGS FUNCTIONS =====
+
+function showSavingsForm() {
+    if (state.customSavingsEnabled) {
+        // Custom savings mode: show custom form instead of dropdown
+        document.getElementById('savings-form').style.display = 'block';
+        document.getElementById('btn-savings').classList.add('hidden');
+        
+        // Replace dropdown with text input and add interest field
+        const form = document.getElementById('savings-form');
+        form.innerHTML = `
+            <label>Account Name (alphanumeric, max 45 chars)</label>
+            <input type="text" id="custom-savings-name" maxlength="45" placeholder="My custom savings...">
+            <label>% Yielded Interest</label>
+            <input type="text" id="custom-savings-interest" value="0" 
+                   oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            <label>Amount ($)</label>
+            <input type="number" id="savings-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addCustomSavingsEntry()">Add</button>
+                <button class="button2" onclick="hideSavingsForm()">Cancel</button>
+            </div>
+        `;
+    } else {
+        // Normal mode: show original form with dropdown
+        document.getElementById('savings-form').style.display = 'block';
+        document.getElementById('btn-savings').classList.add('hidden');
+    }
+}
+
+function hideSavingsForm() {
+    document.getElementById('savings-form').style.display = 'none';
+    document.getElementById('btn-savings').classList.remove('hidden');
+    
+    // Restore original form if custom savings was enabled
+    if (state.customSavingsEnabled) {
+        const form = document.getElementById('savings-form');
+        form.innerHTML = `
+            <label>Account Name (alphanumeric, max 45 chars)</label>
+            <input type="text" id="custom-savings-name" maxlength="45" placeholder="My custom savings...">
+            <label>% Yielded Interest</label>
+            <input type="text" id="custom-savings-interest" value="0" 
+                   oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+            <label>Amount ($)</label>
+            <input type="number" id="savings-amount" min="0" step="0.01">
+            <div class="form-buttons">
+                <button class="button2" onclick="addCustomSavingsEntry()">Add</button>
+                <button class="button2" onclick="hideSavingsForm()">Cancel</button>
+            </div>
+        `;
+    }
+}
+
+function addSavingsEntry() {
+    const amount = parseFloat(document.getElementById('savings-amount').value);
+    const type = document.getElementById('savings-type').value;
+    
+    if (amount > 0 && type) {
+        state.savings.push({ type, amount, interestRate: 0 });
+        saveGame();
+        updateUI();
+        hideSavingsForm();
+        updateConsole('Added savings entry: ' + type + ' $' + amount.toFixed(2));
+    }
+}
+
+function addCustomSavingsEntry() {
+    const name = document.getElementById('custom-savings-name').value.trim();
+    const interestStr = document.getElementById('custom-savings-interest').value;
+    const interestRate = parseFloat(interestStr) || 0;
+    const amount = parseFloat(document.getElementById('savings-amount').value);
+    
+    // Validate: alphanumeric only, max 45 chars
+    if (!name || !/^[a-zA-Z0-9\s]+$/.test(name) || name.length > 45) {
+        alert('Account name must be alphanumeric (spaces allowed), max 45 characters.');
+        return;
+    }
+    
+    if (amount > 0 && name) {
+        state.savings.push({ type: name, amount, interestRate });
+        saveGame();
+        updateUI();
+        hideSavingsForm();
+        updateConsole('Added custom savings entry: ' + name + ' (' + interestRate.toFixed(2) + '%) $' + amount.toFixed(2));
+    }
+}
+
+function deleteSavingsEntry(index) {
+    const entry = state.savings[index];
+    if (confirm('Delete ' + entry.type + ' ($' + entry.amount.toFixed(2) + ')?')) {
+        state.savings.splice(index, 1);
+        saveGame();
+        updateUI();
+        updateConsole('Deleted savings entry: ' + entry.type);
+    }
+}
+
+// ===== CUSTOM MANDATORY EXPENSE FUNCTIONS =====
+
+function showCustomExpenseForm() {
+    document.getElementById('custom-expense-form').style.display = 'block';
+    document.getElementById('btn-expense').classList.add('hidden');
+}
+
+function hideCustomExpenseForm() {
+    document.getElementById('custom-expense-form').style.display = 'none';
+    document.getElementById('btn-expense').classList.remove('hidden');
+}
+
+function addCustomExpense() {
+    const typeInput = document.getElementById('custom-expense-type').value.trim();
+    const amount = parseFloat(document.getElementById('custom-expense-amount').value);
+    
+    // Validate: alphanumeric only, max 45 chars
+    if (!typeInput || !/^[a-zA-Z0-9\s]+$/.test(typeInput) || typeInput.length > 45) {
+        alert('Type must be alphanumeric (spaces allowed), max 45 characters.');
+        return;
+    }
+    
+    if (amount > 0 && typeInput) {
+        const displayType = '(Mandatory) ' + typeInput;
+        state.expenses.push({ type: displayType, amount });
+        saveGame();
+        updateUI();
+        hideCustomExpenseForm();
+        document.getElementById('custom-expense-type').value = '';
+        document.getElementById('custom-expense-amount').value = '';
+        checkUnlocks();
+        updateConsole('Added custom mandatory expense: ' + displayType + ' $' + amount.toFixed(2));
+    }
+}
+
+// ===== CURRENT SAVINGS FUNCTIONS =====
+
+function showCurrentSavingsForm() {
+    document.getElementById('current-savings-form').style.display = 'block';
+    document.getElementById('btn-current-savings').classList.add('hidden');
+    if (state.currentSavings > 0) {
+        document.getElementById('current-savings-input').value = state.currentSavings;
+    }
+}
+
+function hideCurrentSavingsForm() {
+    document.getElementById('current-savings-form').style.display = 'none';
+    document.getElementById('btn-current-savings').classList.remove('hidden');
+}
+
+function saveCurrentSavings() {
+    const input = document.getElementById('current-savings-input').value;
+    const amount = parseFloat(input);
+    
+    if (!isNaN(amount) && amount >= 0) {
+        state.currentSavings = amount;
+        saveGame();
+        updateUI();
+        hideCurrentSavingsForm();
+        updateConsole('Current savings set to $' + amount.toFixed(2));
+    } else {
+        alert('Please enter a valid amount.');
+    }
+}
+
+// ===== RETIREMENT PROJECTION FUNCTIONS =====
+
+function calculateRetirement() {
+    const age = parseInt(document.getElementById('ret-age').value);
+    const retireAge = parseInt(document.getElementById('ret-retire-age').value);
+    const balance = parseFloat(document.getElementById('ret-balance').value) || 0;
+    const contribution = parseFloat(document.getElementById('ret-contribution').value) || 0;
+    const returnRate = parseFloat(document.getElementById('ret-return').value) || 0;
+    const inflationRate = parseFloat(document.getElementById('ret-inflation').value) || 0;
+    
+    if (age >= retireAge) {
+        alert('Retirement age must be greater than current age.');
+        return;
+    }
+    
+    const years = retireAge - age;
+    const monthlyRate = returnRate / 100 / 12;
+    const monthlyInflation = inflationRate / 100 / 12;
+    
+    let projectionData = [];
+    let nominalBalance = balance;
+    let months = years * 12;
+    
+    for (let i = 1; i <= months; i++) {
+        nominalBalance = nominalBalance * (1 + monthlyRate) + contribution;
+        
+        if (i % 12 === 0) { // Store yearly data points
+            const yearIndex = i / 12;
+            const realValue = nominalBalance / Math.pow(1 + monthlyInflation, i);
+            projectionData.push({
+                year: yearIndex,
+                age: age + yearIndex,
+                nominal: nominalBalance,
+                real: realValue
+            });
+        }
+    }
+    
+    // Calculate real (inflation-adjusted) final balance
+    const realFinalBalance = nominalBalance / Math.pow(1 + monthlyInflation, months);
+    
+    // Display result
+    document.getElementById('ret-result-balance').textContent = formatCurrency(realFinalBalance);
+    document.getElementById('ret-result-inflation').textContent = inflationRate;
+    document.getElementById('retirement-result').style.display = 'block';
+    
+    // Draw the graph
+    drawProjectionGraph(projectionData, age, retireAge);
+    
+    updateConsole('Retirement projection calculated: $' + formatCurrency(realFinalBalance) + ' in today\'s dollars at age ' + retireAge + '.');
+}
+
+function formatCurrency(value) {
+    if (value >= 1000000) {
+        return (value / 1000000).toFixed(1) + 'M';
+    } else if (value >= 1000) {
+        return (value / 1000).toFixed(1) + 'K';
+    } else {
+        return value.toFixed(2);
+    }
+}
+
+function drawProjectionGraph(data, startAge, endAge) {
+    const canvas = document.getElementById('projection-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size to match display
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    
+    const width = canvas.width;
+    const height = canvas.height;
+    const padding = 30;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    if (data.length === 0) return;
+    
+    // Find max value for Y-axis scaling
+    const maxValue = Math.max(...data.map(d => d.nominal));
+    const minValue = 0;
+    
+    // Draw axes
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padding, padding);
+    ctx.lineTo(padding, height - padding);
+    ctx.lineTo(width - padding, height - padding);
+    ctx.stroke();
+    
+    // Draw the projection line (nominal values)
+    ctx.strokeStyle = '#0066cc';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    
+    data.forEach((point, index) => {
+        const x = padding + ((index / (data.length - 1)) * (width - 2 * padding));
+        const y = height - padding - ((point.nominal - minValue) / (maxValue - minValue)) * (height - 2 * padding);
+        
+        if (index === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+    });
+    
+    ctx.stroke();
+    
+    // Draw axis labels
+    ctx.fillStyle = '#000';
+    ctx.font = '9px Arial';
+    ctx.textAlign = 'center';
+    
+    // X-axis: age labels (start, middle, end)
+    const midIndex = Math.floor(data.length / 2);
+    ctx.fillText('Age ' + startAge, padding, height - padding + 15);
+    if (data.length > 2) {
+        ctx.fillText('Age ' + data[midIndex].age, width / 2, height - padding + 15);
+    }
+    ctx.fillText('Age ' + endAge, width - padding, height - padding + 15);
+    
+    // Y-axis: show $0 at bottom and max at top, plus intermediate labels
+    ctx.textAlign = 'right';
+    ctx.fillText('$0', padding - 5, height - padding);
+    ctx.fillText('$' + formatCurrency(maxValue), padding - 5, padding + 5);
+    
+    // Add 2-3 intermediate Y-axis labels for better readability
+    const numIntermediate = 3;
+    for (let i = 1; i <= numIntermediate; i++) {
+        const fraction = i / (numIntermediate + 1);
+        const yValue = maxValue * fraction;
+        const yPos = height - padding - (fraction * (height - 2 * padding));
+        
+        // Draw a light grid line
+        ctx.strokeStyle = '#e0e0e0';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(padding, yPos);
+        ctx.lineTo(width - padding, yPos);
+        ctx.stroke();
+        
+        // Draw the label
+        ctx.fillStyle = '#000';
+        ctx.textAlign = 'right';
+        ctx.fillText('$' + formatCurrency(yValue), padding - 5, yPos + 3);
+    }
+    
+    // Title
+    ctx.textAlign = 'center';
+    ctx.font = '10px Arial';
+    ctx.fillText('Projected Balance Over Time (Nominal $)', width / 2, 12);
+}
+
+// ===== RENTAL AFFORDABILITY CALCULATOR =====
+
+function calculateRentalAffordability() {
+    const totalIncome = calculateTotalIncome();
+    
+    // Find the Rent expense
+    const rentExpense = state.expenses.find(e => e.type.includes('Rent'));
+    
+    if (!rentExpense) {
+        alert('Please add a Rent expense first.');
+        return;
+    }
+    
+    const rentAmount = rentExpense.amount;
+    const threeXRuleThreshold = totalIncome / 3;
+    const rentPercentage = (rentAmount / totalIncome) * 100;
+    const isAffordable = rentAmount <= threeXRuleThreshold;
+    
+    // Draw the graph
+    drawRentalGraph(totalIncome, rentAmount, threeXRuleThreshold);
+    
+    // Update verdict text
+    const verdictEl = document.getElementById('rental-verdict');
+    const detailsEl = document.getElementById('rental-details');
+    
+    if (isAffordable) {
+        verdictEl.innerHTML = '<span style="color: green;">✓ Your rent is affordable!</span>';
+        verdictEl.style.color = 'green';
+    } else {
+        verdictEl.innerHTML = '<span style="color: red;">⚠ Your rent exceeds the 3x rule!</span>';
+        verdictEl.style.color = 'red';
+    }
+    
+    detailsEl.innerHTML = `
+        Your rent ($${rentAmount.toFixed(2)}) is ${rentPercentage.toFixed(1)}% of your income.<br>
+        The 3x rule suggests rent should be ≤ $${threeXRuleThreshold.toFixed(2)} (33.3% of income).
+    `;
+    
+    updateConsole('Rental affordability calculated: Rent is ' + rentPercentage.toFixed(1) + '% of income');
+}
+
+function drawRentalGraph(income, rent, threshold) {
+    const canvas = document.getElementById('rental-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size to match display
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    
+    const width = canvas.width;
+    const height = canvas.height;
+    const padding = 40;
+    const barHeight = 30;
+    const barSpacing = 15;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    // Find max value for scaling (use income as the max)
+    const maxValue = Math.max(income, rent, threshold);
+    const scale = (width - 2 * padding) / maxValue;
+    
+    // Draw title
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 10px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('3x Rent Rule Analysis', width / 2, 15);
+    
+    // Bar 1: Your Income (blue)
+    const incomeY = padding + 10;
+    const incomeWidth = income * scale;
+    
+    ctx.fillStyle = '#4CAF50';  // Green
+    ctx.fillRect(padding, incomeY, incomeWidth, barHeight);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padding, incomeY, incomeWidth, barHeight);
+    
+    ctx.fillStyle = '#000';
+    ctx.font = '9px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Your Income: $' + income.toFixed(2), padding, incomeY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + income.toFixed(0), padding + incomeWidth - 5, incomeY + barHeight / 2 + 3);
+    
+    // Bar 2: 3x Rent Rule Threshold (orange)
+    const thresholdY = incomeY + barHeight + barSpacing;
+    const thresholdWidth = threshold * scale;
+    
+    ctx.fillStyle = '#FF9800';  // Orange
+    ctx.fillRect(padding, thresholdY, thresholdWidth, barHeight);
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(padding, thresholdY, thresholdWidth, barHeight);
+    
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'left';
+    ctx.fillText('3x Rent Rule (Income ÷ 3): $' + threshold.toFixed(2), padding, thresholdY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + threshold.toFixed(0), padding + thresholdWidth - 5, thresholdY + barHeight / 2 + 3);
+    
+    // Bar 3: Your Rent (red if over, green if under)
+    const rentY = thresholdY + barHeight + barSpacing;
+    const rentWidth = rent * scale;
+    const isAffordable = rent <= threshold;
+    
+    ctx.fillStyle = isAffordable ? '#4CAF50' : '#F44336';  // Green if affordable, red if not
+    ctx.fillRect(padding, rentY, rentWidth, barHeight);
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(padding, rentY, rentWidth, barHeight);
+    
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'left';
+    ctx.fillText('Your Rent: $' + rent.toFixed(2), padding, rentY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + rent.toFixed(0), padding + rentWidth - 5, rentY + barHeight / 2 + 3);
+    
+    // Draw vertical line at threshold for reference
+    const thresholdX = padding + thresholdWidth;
+    ctx.strokeStyle = '#FF9800';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(thresholdX, incomeY);
+    ctx.lineTo(thresholdX, rentY + barHeight);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // Add legend
+    const legendY = rentY + barHeight + 20;
+    ctx.font = '8px Arial';
+    ctx.textAlign = 'left';
+    
+    if (isAffordable) {
+        ctx.fillStyle = '#4CAF50';
+        ctx.fillRect(padding, legendY, 10, 10);
+        ctx.fillStyle = '#000';
+        ctx.fillText('Rent is within affordable range', padding + 15, legendY + 8);
+    } else {
+        ctx.fillStyle = '#F44336';
+        ctx.fillRect(padding, legendY, 10, 10);
+        ctx.fillStyle = '#000';
+        ctx.fillText('Rent exceeds recommended limit', padding + 15, legendY + 8);
+    }
+}
+
+// ===== INVESTMENTS ENGINE FUNCTIONS =====
+
+function populateInvestmentsTable() {
+    const tbody = document.getElementById('investments-table-body');
+    tbody.innerHTML = '';
+    
+    state.investments.forEach((investment, index) => {
+        const row = document.createElement('tr');
+        row.style.borderBottom = '1px solid #eee';
+        
+        row.innerHTML = `
+            <td style="padding: 4px; font-weight: bold;">${investment.type}</td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-current-${index}" value="${investment.currentValue}" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
+                       style="width: 60px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-contribution-${index}" value="${investment.monthlyContribution}" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
+                       style="width: 60px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-return-${index}" value="${investment.returnRate}" 
+                       oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
+                       style="width: 50px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+            <td style="padding: 4px; text-align: right;">
+                <input type="text" id="inv-period-${index}" value="${investment.investmentPeriod}" 
+                       oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateInvestment(${index})"
+                       style="width: 50px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+}
+
+function updateInvestment(index) {
+    const currentValue = parseFloat(document.getElementById('inv-current-' + index).value) || 0;
+    const monthlyContribution = parseFloat(document.getElementById('inv-contribution-' + index).value) || 0;
+    const returnRate = parseFloat(document.getElementById('inv-return-' + index).value) || 0;
+    const investmentPeriod = parseInt(document.getElementById('inv-period-' + index).value) || 0;
+    
+    state.investments[index].currentValue = currentValue;
+    state.investments[index].monthlyContribution = monthlyContribution;
+    state.investments[index].returnRate = returnRate;
+    state.investments[index].investmentPeriod = investmentPeriod;
+    
+    saveGame();
+}
+
+function calculateInvestmentProjections() {
+    const milestones = [3, 5, 10, 15, 20, 25];
+    let resultsHTML = '';
+    
+    milestones.forEach(years => {
+        let totalValue = 0;
+        
+        state.investments.forEach(investment => {
+            const projected = calculateInvestmentValue(
+                investment.currentValue,
+                investment.monthlyContribution,
+                investment.returnRate,
+                years
+            );
+            totalValue += projected;
+        });
+        
+        resultsHTML += `Year ${years}: $${totalValue.toFixed(2)}<br>`;
+    });
+    
+    document.getElementById('projection-results').innerHTML = resultsHTML;
+    document.getElementById('investment-projections').style.display = 'block';
+    
+    updateConsole('Investment projections calculated for 3, 5, 10, 15, 20, and 25 years.');
+}
+
+function calculateInvestmentValue(currentValue, monthlyContribution, annualReturnRate, years) {
+    // Compound interest formula with monthly contributions
+    // A = P(1 + r/n)^(nt) + PMT × [((1 + r/n)^(nt) - 1) / (r/n)]
+    // Where: P = principal, r = annual rate, n = compounding periods per year, t = years, PMT = monthly payment
+    
+    if (annualReturnRate === 0) {
+        // Simple case: no interest, just contributions
+        return currentValue + (monthlyContribution * years * 12);
+    }
+    
+    const r = annualReturnRate / 100; // Convert to decimal
+    const n = 12; // Monthly compounding
+    const t = years;
+    const ratePerPeriod = r / n;
+    const totalPeriods = n * t;
+    
+    // Future value of current amount (lump sum)
+    const futureValueLumpSum = currentValue * Math.pow(1 + ratePerPeriod, totalPeriods);
+    
+    // Future value of monthly contributions (annuity)
+    let futureValueAnnuity = 0;
+    if (monthlyContribution > 0) {
+        futureValueAnnuity = monthlyContribution * ((Math.pow(1 + ratePerPeriod, totalPeriods) - 1) / ratePerPeriod);
+    }
+    
+    return futureValueLumpSum + futureValueAnnuity;
+}
+
+// ===== ADJUST EXPENSE FUNCTIONS =====
+
+function startEditExpense(index) {
+    state.editingIndex = index;
+    updateUI();
+}
+
+function saveEditExpense(index) {
+    const input = document.getElementById('edit-input-' + index);
+    if (input) {
+        const amount = parseFloat(input.value);
+        if (!isNaN(amount) && amount >= 0) {
+            state.expenses[index].amount = amount;
+            saveGame();
+            updateConsole('Updated ' + state.expenses[index].type + ': $' + amount.toFixed(2));
+        }
+    }
+    state.editingIndex = -1;
+    updateUI();
+}
+
+function cancelEditExpense() {
+    state.editingIndex = -1;
+    updateUI();
+}
+
+// ===== SAVINGS EDIT FUNCTIONS =====
+
+function startEditSavingsEntry(index) {
+    state.editingSavingsIndex = index;
+    updateUI();
+}
+
+function saveEditSavingsEntry(index) {
+    const amountInput = document.getElementById('edit-savings-amount-' + index);
+    const interestInput = document.getElementById('edit-savings-interest-' + index);
+    
+    if (amountInput && interestInput) {
+        const amount = parseFloat(amountInput.value);
+        const interestRate = parseFloat(interestInput.value) || 0;
+        
+        if (!isNaN(amount) && amount >= 0) {
+            state.savings[index].amount = amount;
+            state.savings[index].interestRate = interestRate;
+            saveGame();
+            updateConsole('Updated ' + state.savings[index].type + ': $' + amount.toFixed(2) + ' (' + interestRate.toFixed(2) + '%)');
+        }
+    }
+    state.editingSavingsIndex = -1;
+    updateUI();
+}
+
+function cancelEditSavingsEntry() {
+    state.editingSavingsIndex = -1;
+    updateUI();
+}
+
+// ===== LEFTOVER CALCULATION =====
+
+function calculateTotalIncome() {
+    let total = state.income;
+    if (state.additionalIncomeEnabled) {
+        total += state.additionalIncomes.reduce((sum, inc) => sum + inc.amount, 0);
+    }
+    return total;
+}
+
+function calculateWithholdingAmount() {
+    if (!state.withholdingEnabled) return 0;
+    const totalIncome = calculateTotalIncome();
+    return (totalIncome * state.withholdingPercentage) / 100;
+}
+
+function calculateEmployerMatchAmount() {
+    if (!state.employerMatchEnabled || !state.withholdingEnabled) return 0;
+    const employeeContribution = calculateWithholdingAmount();
+    return (employeeContribution * state.employerMatchPercentage) / 100;
+}
+
+function calculateTotal401kContribution() {
+    if (!state.withholdingEnabled) return 0;
+    const employeeAmount = calculateWithholdingAmount();
+    const employerAmount = calculateEmployerMatchAmount();
+    return employeeAmount + employerAmount;
+}
+
+function calculateLeftover() {
+    if (!state.leftoverEnabled) return null;
+    const totalIncome = calculateTotalIncome();
+    const totalExpenses = state.expenses.reduce((sum, e) => sum + e.amount, 0);
+    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
+    const withholdingAmount = calculateWithholdingAmount();
+    // Note: Employer match is NOT subtracted from leftover
+    return totalIncome - totalExpenses - totalSavings - withholdingAmount;
+}
+
+// ===== CHECK FOR UNLOCKS =====
+
+function checkUnlocks() {
+    updateUI();
+}
+
+// ===== UPDATE UI =====
+
+function updateUI() {
+    // Update income display (including additional incomes if enabled)
+    const totalIncome = calculateTotalIncome();
+    document.getElementById('income-display').textContent = totalIncome.toFixed(2);
+    
+    // Update withholding display
+    if (state.withholdingEnabled) {
+        let displayAmount;
+        let labelText;
+        
+        if (state.employerMatchEnabled) {
+            // Show combined employee + employer contributions
+            const totalContribution = calculateTotal401kContribution();
+            displayAmount = totalContribution.toFixed(2);
+            labelText = 'Monthly 401k Contributions: $';
+        } else {
+            // Show employee withholding only
+            const withholdingAmount = calculateWithholdingAmount();
+            displayAmount = withholdingAmount.toFixed(2);
+            labelText = 'Monthly 401k Withholdings: $';
+        }
+        
+        document.getElementById('withholding-display').textContent = displayAmount;
+        document.getElementById('withholding-header').innerHTML = labelText + '<span id="withholding-display">' + displayAmount + '</span>';
+        document.getElementById('withholding-header').classList.remove('hidden');
+    } else {
+        document.getElementById('withholding-header').classList.add('hidden');
+    }
+    
+    // Update leftover display - ALWAYS recalculates when enabled
+    if (state.leftoverEnabled) {
+        const leftover = calculateLeftover();
+        document.getElementById('leftover-display').textContent = leftover.toFixed(2);
+        document.getElementById('leftover-header').classList.remove('hidden');
+    } else {
+        document.getElementById('leftover-header').classList.add('hidden');
+    }
+    
+    // Show Rental Affordability Calculator if enabled (for page reloads)
+    if (state.rentalAffordabilityEnabled) {
+        document.getElementById('rental-affordability').classList.remove('hidden');
+        // Auto-calculate and draw the graph if there's a Rent expense
+        const rentExpense = state.expenses.find(e => e.type.includes('Rent'));
+        if (rentExpense && state.income > 0) {
+            setTimeout(() => calculateRentalAffordability(), 100);
+        }
+    }
+    
+    // Update expense list
+    const expenseListEl = document.getElementById('expense-list');
+    expenseListEl.innerHTML = '';
+    state.expenses.forEach((expense, index) => {
+        const item = document.createElement('div');
+        item.className = 'expense-item';
+        
+        if (state.editingIndex === index) {
+            // This expense is being edited
+            item.innerHTML = `
+                <span>${expense.type}</span>
+                <span class="actions">
+                    $<input type="text" id="edit-input-${index}" class="edit-input" 
+                           value="${expense.amount}" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')"
+                           onkeydown="if(event.key==='Enter')saveEditExpense(${index});if(event.key==='Escape')cancelEditExpense();">
+                    <button class="button2 edit-btn" onclick="saveEditExpense(${index})">Save</button>
+                    <button class="button2 edit-btn" onclick="cancelEditExpense()">Cancel</button>
+                </span>
+            `;
+        } else {
+            // Normal display
+            let actionsHtml = '';
+            
+            // Edit button (only if adjust is enabled)
+            if (state.adjustEnabled) {
+                actionsHtml += `<button class="button2 edit-btn" onclick="startEditExpense(${index})">Edit</button>`;
+            }
+            
+            // Delete button (always present)
+            actionsHtml += `<button class="button2 delete-btn" onclick="deleteExpense(${index})" title="Delete">🗑</button>`;
+            
+            item.innerHTML = `
+                <span>${expense.type}</span>
+                <span class="actions">
+                    <span class="amount-display">$${expense.amount.toFixed(2)}</span>
+                    ${actionsHtml}
+                </span>
+            `;
+        }
+        
+        expenseListEl.appendChild(item);
+    });
+    
+    // Update savings list
+    const savingsListEl = document.getElementById('savings-list');
+    savingsListEl.innerHTML = '';
+    state.savings.forEach((entry, index) => {
+        const item = document.createElement('div');
+        item.className = 'savings-item';
+        
+        if (state.editingSavingsIndex === index) {
+            // This savings entry is being edited - show dual inputs for interest % and amount
+            const interestRate = entry.interestRate || 0;
+            item.innerHTML = `
+                <span>${entry.type}</span>
+                <span class="actions">
+                    %<input type="text" id="edit-savings-interest-${index}" class="edit-input" style="width: 40px;" 
+                           value="${interestRate}" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                    $<input type="text" id="edit-savings-amount-${index}" class="edit-input" 
+                           value="${entry.amount}" 
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '')"
+                           onkeydown="if(event.key==='Enter')saveEditSavingsEntry(${index});if(event.key==='Escape')cancelEditSavingsEntry();">
+                    <button class="button2 edit-btn" onclick="saveEditSavingsEntry(${index})">Save</button>
+                    <button class="button2 edit-btn" onclick="cancelEditSavingsEntry()">Cancel</button>
+                </span>
+            `;
+        } else {
+            // Normal display - show interest rate if custom savings is enabled
+            let displayName = entry.type;
+            if (state.customSavingsEnabled && entry.interestRate !== undefined) {
+                const interestRate = entry.interestRate || 0;
+                displayName = `${entry.type} (${interestRate.toFixed(0)}%)`;
+            }
+            
+            let actionsHtml = '';
+            
+            // Edit button (only if adjust is enabled)
+            if (state.adjustEnabled) {
+                actionsHtml += `<button class="button2 edit-btn" onclick="startEditSavingsEntry(${index})">Edit</button>`;
+            }
+            
+            // Delete button (always present)
+            actionsHtml += `<button class="button2 delete-btn" onclick="deleteSavingsEntry(${index})" title="Delete">🗑</button>`;
+            
+            item.innerHTML = `
+                <span>${displayName}</span>
+                <span class="actions">
+                    <span class="amount-display">$${entry.amount.toFixed(2)}</span>
+                    ${actionsHtml}
+                </span>
+            `;
+        }
+        
+        savingsListEl.appendChild(item);
+    });
+    
+    // Update additional income list (if enabled)
+    if (state.additionalIncomeEnabled) {
+        document.getElementById('additional-income-section').classList.remove('hidden');
+        const additionalIncomeListEl = document.getElementById('additional-income-list');
+        additionalIncomeListEl.innerHTML = '';
+        
+        state.additionalIncomes.forEach((income, index) => {
+            const item = document.createElement('div');
+            item.className = 'savings-item';  // Reuse savings-item styling
+            
+            let actionsHtml = '';
+            
+            // Edit button (only if adjust is enabled)
+            if (state.adjustEnabled) {
+                actionsHtml += `<button class="button2 edit-btn" onclick="alert('Edit functionality for additional income streams coming soon!')">Edit</button>`;
+            }
+            
+            // Delete button (always present)
+            actionsHtml += `<button class="button2 delete-btn" onclick="deleteAdditionalIncome(${index})" title="Delete">🗑</button>`;
+            
+            item.innerHTML = `
+                <span>${income.name}</span>
+                <span class="actions">
+                    <span class="amount-display">$${income.amount.toFixed(2)}</span>
+                    ${actionsHtml}
+                </span>
+            `;
+            
+            additionalIncomeListEl.appendChild(item);
+        });
+    } else {
+        document.getElementById('additional-income-section').classList.add('hidden');
+    }
+    
+    // Focus the edit input if editing expense
+    if (state.editingIndex >= 0) {
+        const input = document.getElementById('edit-input-' + state.editingIndex);
+        if (input) input.focus();
+    }
+    
+    // Focus the edit interest input if editing savings
+    if (state.editingSavingsIndex >= 0) {
+        const input = document.getElementById('edit-savings-interest-' + state.editingSavingsIndex);
+        if (input) input.focus();
+    }
+    
+    // Show/hide Enable Budget button and income button
+    if (state.budgetEnabled) {
+        document.getElementById('btn-enable-budget').classList.add('hidden');
+        document.getElementById('btn-income').classList.remove('hidden');
+    } else {
+        document.getElementById('btn-enable-budget').classList.remove('hidden');
+    }
+    
+    // Update Add Expense button label if custom mandatory is enabled (persists across reloads)
+    if (state.customMandatoryEnabled) {
+        const btnExpense = document.getElementById('btn-expense');
+        if (!btnExpense.innerHTML.includes('Add Custom Expense')) {
+            btnExpense.innerHTML = `
+                Add Custom Expense
+                <div class="desc">Track a custom monthly expense</div>
+            `;
+        }
+    }
+    
+    // Show/hide Enable Expenses button and expense button
+    if (state.income > 0 && !state.expensesEnabled) {
+        document.getElementById('btn-enable-expenses').classList.remove('hidden');
+    } else if (state.expensesEnabled) {
+        document.getElementById('btn-enable-expenses').classList.add('hidden');
+        document.getElementById('btn-expense').classList.remove('hidden');
+    }
+    
+    // Show/hide Enable Internet button
+    const addedTypes = new Set(state.expenses.map(e => e.type));
+    const hasInitial = ['Rent', 'Utilities', 'Cell'].every(t => addedTypes.has(t));
+    
+    if (hasInitial && !state.internetEnabled) {
+        document.getElementById('btn-enable-internet').classList.remove('hidden');
+    } else if (state.internetEnabled) {
+        document.getElementById('btn-enable-internet').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Vehicular button
+    if (addedTypes.has('Internet') && !state.vehicularEnabled) {
+        document.getElementById('btn-enable-vehicular').classList.remove('hidden');
+    } else if (state.vehicularEnabled) {
+        document.getElementById('btn-enable-vehicular').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Adjust Expense button (unlocks when all car expenses added)
+    const hasCar = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
+    if (hasCar && state.vehicularEnabled && !state.adjustEnabled) {
+        document.getElementById('btn-enable-adjust').classList.remove('hidden');
+    } else if (state.adjustEnabled) {
+        document.getElementById('btn-enable-adjust').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Add Savings button (unlocks when 3+ total expenses AND adjust is enabled)
+    if (state.expenses.length >= 3 && state.adjustEnabled && !state.savingsEnabled) {
+        document.getElementById('btn-enable-savings').classList.remove('hidden');
+    } else if (state.savingsEnabled) {
+        document.getElementById('btn-enable-savings').classList.add('hidden');
+        document.getElementById('btn-savings').classList.remove('hidden');
+    }
+    
+    // Show/hide Enable $ Leftover button (unlocks when 3+ expenses AND 1+ savings entry AND savings is enabled)
+    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
+    if (state.expenses.length >= 3 && totalSavings > 0 && state.savingsEnabled && !state.leftoverEnabled) {
+        document.getElementById('btn-enable-leftover').classList.remove('hidden');
+    } else if (state.leftoverEnabled) {
+        document.getElementById('btn-enable-leftover').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Add Stupid Expenses button (unlocks when 3+ total expenses AND leftover is enabled)
+    if (state.expenses.length >= 3 && state.leftoverEnabled && !state.stupidExpensesEnabled) {
+        document.getElementById('btn-enable-stupid-expenses').classList.remove('hidden');
+    } else if (state.stupidExpensesEnabled) {
+        document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
+        document.getElementById('btn-stupid-expense').classList.remove('hidden');
+    }
+    
+    // Show/hide Enable Add/Edit Current Savings button (unlocks when total savings > $25 AND stupid expenses is enabled)
+    if (totalSavings > 25 && state.stupidExpensesEnabled && !state.currentSavingsEnabled) {
+        document.getElementById('btn-enable-current-savings').classList.remove('hidden');
+    } else if (state.currentSavingsEnabled) {
+        document.getElementById('btn-enable-current-savings').classList.add('hidden');
+        // Show the Add/Edit Current Savings button and the bold display
+        document.getElementById('btn-current-savings').classList.remove('hidden');
+        document.getElementById('current-savings-display').classList.remove('hidden');
+        document.getElementById('current-savings-amount').textContent = state.currentSavings.toFixed(2);
+    }
+    
+    // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
+    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+    if (stupidExpenseCount >= 3 && !state.expenseCategoriesEnabled) {
+        document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
+    } else if (state.expenseCategoriesEnabled) {
+        document.getElementById('btn-enable-expense-categories').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Custom Mandatory Expenses button (unlocks when all unlocked types have at least one entry)
+    if (state.expenseCategoriesEnabled && !state.customMandatoryEnabled) {
+        const addedTypes2 = new Set(state.expenses.map(e => e.type));
+        const hasAllUnlocked = state.expenseTypes.every(type => 
+            Array.from(addedTypes2).some(t => t.includes(type))
+        );
+        if (hasAllUnlocked) {
+            document.getElementById('btn-enable-custom-mandatory').classList.remove('hidden');
+        }
+    } else if (state.customMandatoryEnabled) {
+        document.getElementById('btn-enable-custom-mandatory').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Retirement Projection Engine button (unlocks when 3 custom + 5 stupid expenses)
+    if (state.customMandatoryEnabled && !state.retirementEnabled) {
+        const customExpenseCount = state.expenses.filter(e => e.type.startsWith('(Mandatory)')).length;
+        const stupidExpenseCount2 = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+        
+        if (customExpenseCount >= 3 && stupidExpenseCount2 >= 5) {
+            document.getElementById('btn-enable-retirement').classList.remove('hidden');
+        }
+    } else if (state.retirementEnabled) {
+        document.getElementById('btn-enable-retirement').classList.add('hidden');
+        document.getElementById('retirement-form').style.display = 'block';
+        
+        // Show new feature enable buttons when retirement is enabled
+        console.log('Retirement enabled, checking new features...');
+        console.log('additionalIncomeEnabled:', state.additionalIncomeEnabled);
+        console.log('customSavingsEnabled:', state.customSavingsEnabled);
+        console.log('withholdingEnabled:', state.withholdingEnabled);
+        
+        if (!state.additionalIncomeEnabled) {
+            console.log('Showing btn-enable-additional-income');
+            document.getElementById('btn-enable-additional-income').classList.remove('hidden');
+        } else {
+            console.log('Hiding btn-enable-additional-income, showing btn-additional-income');
+            document.getElementById('btn-enable-additional-income').classList.add('hidden');
+            // Show the additional income button if enabled
+            document.getElementById('btn-additional-income').classList.remove('hidden');
+        }
+        
+        if (!state.customSavingsEnabled) {
+            console.log('Showing btn-enable-custom-savings');
+            document.getElementById('btn-enable-custom-savings').classList.remove('hidden');
+        } else {
+            console.log('Hiding btn-enable-custom-savings');
+            document.getElementById('btn-enable-custom-savings').classList.add('hidden');
+        }
+        
+        if (!state.withholdingEnabled) {
+            console.log('Showing btn-enable-withholding');
+            document.getElementById('btn-enable-withholding').classList.remove('hidden');
+        } else {
+            console.log('Hiding btn-enable-withholding');
+            document.getElementById('btn-enable-withholding').classList.add('hidden');
+            
+            // Check if employer match should be unlocked (monthly withholding >= $2000)
+            const monthlyWithholding = calculateWithholdingAmount();
+            if (monthlyWithholding >= 2000 && !state.employerMatchEnabled) {
+                document.getElementById('btn-enable-employer-match').classList.remove('hidden');
+            } else if (state.employerMatchEnabled) {
+                document.getElementById('btn-enable-employer-match').classList.add('hidden');
+                // Show the employer match input field if already enabled
+                document.getElementById('employer-match-field').classList.remove('hidden');
+                
+                // Check if Investments Engine should be unlocked (employer match > 0)
+                if (state.employerMatchPercentage > 0 && !state.investmentsEngineEnabled) {
+                    document.getElementById('btn-enable-investments-engine').classList.remove('hidden');
+                } else if (state.investmentsEngineEnabled) {
+                    document.getElementById('btn-enable-investments-engine').classList.add('hidden');
+                    // Show the investment engine if already enabled
+                    document.getElementById('investment-engine').classList.remove('hidden');
+                    populateInvestmentsTable();
+                }
+            }
+        }
+    }
+}
+
+// ===== CHECK UNLOCKS =====
+
+function checkUnlocks() {
+    updateUI();
+}
+
+// ===== INITIALIZE =====
+
+function init() {
+    loadGame();
+    updateUI();
+    checkUnlocks();
+}
+
+init();
+</script>
+
 </body>
 </html>
