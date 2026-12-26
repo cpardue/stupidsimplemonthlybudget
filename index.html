@@ -2050,9 +2050,8 @@ function updateUI() {
         document.getElementById('btn-enable-leftover').classList.add('hidden');
     }
     
-    // Show/hide Enable Add Stupid Expenses button (unlocks when 3+ stupid expenses already added AND leftover is enabled)
-    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
-    if (stupidExpenseCount >= 3 && state.leftoverEnabled && !state.stupidExpensesEnabled) {
+    // Show/hide Enable Add Stupid Expenses button (unlocks when 3+ total expenses AND leftover is enabled)
+    if (state.expenses.length >= 3 && state.leftoverEnabled && !state.stupidExpensesEnabled) {
         document.getElementById('btn-enable-stupid-expenses').classList.remove('hidden');
     } else if (state.stupidExpensesEnabled) {
         document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
@@ -2071,8 +2070,8 @@ function updateUI() {
     }
     
     // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
-    const stupidExpenseCount2 = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
-    if (stupidExpenseCount2 >= 3 && !state.expenseCategoriesEnabled) {
+    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+    if (stupidExpenseCount >= 3 && !state.expenseCategoriesEnabled) {
         document.getElementById('btn-enable-expense-categories').classList.remove('hidden');
     } else if (state.expenseCategoriesEnabled) {
         document.getElementById('btn-enable-expense-categories').classList.add('hidden');
@@ -2094,9 +2093,9 @@ function updateUI() {
     // Show/hide Enable Retirement Projection Engine button (unlocks when 3 custom + 5 stupid expenses)
     if (state.customMandatoryEnabled && !state.retirementEnabled) {
         const customExpenseCount = state.expenses.filter(e => e.type.startsWith('(Mandatory)')).length;
-        const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+        const stupidExpenseCount2 = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
         
-        if (customExpenseCount >= 3 && stupidExpenseCount >= 5) {
+        if (customExpenseCount >= 3 && stupidExpenseCount2 >= 5) {
             document.getElementById('btn-enable-retirement').classList.remove('hidden');
         }
     } else if (state.retirementEnabled) {
