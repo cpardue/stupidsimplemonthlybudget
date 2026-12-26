@@ -540,8 +540,24 @@
         </div>
     </div>
     
-    <!-- RIGHT COLUMN: Retirement Projection -->
+    <!-- RIGHT COLUMN: Retirement Projection + Rental Affordability -->
     <div id="rightColumn">
+        <!-- Rental Affordability Calculator (appears after Rent expense is added) -->
+        <div id="rental-affordability" class="hidden" style="border: 1px solid grey; padding: 8px; margin-bottom: 10px;">
+            <h3>Rental Affordability Calculator</h3>
+            <p style="font-size: 10px; color: #666; margin-bottom: 8px;">The "3x Rent Rule" suggests your monthly rent should not exceed one-third of your gross monthly income.</p>
+            
+            <canvas id="rental-canvas" width="300" height="200" style="width: 100%; border: 1px solid #ddd; background: #fafafa;"></canvas>
+            
+            <div id="rental-result" style="margin-top: 8px; font-size: 11px;">
+                <div id="rental-verdict" style="font-weight: bold; margin-bottom: 4px;"></div>
+                <div id="rental-details" style="color: #666;"></div>
+            </div>
+            
+            <button class="button2" onclick="calculateRentalAffordability()" style="width: auto; float: right; margin-top: 8px;">Recalculate</button>
+            <div style="clear: both;"></div>
+        </div>
+        
         <div id="retirement-projection">
             <h3>Retirement Projection</h3>
             
@@ -600,6 +616,7 @@ let state = {
     customSavingsEnabled: false,
     withholdingEnabled: false,
     employerMatchEnabled: false,
+    rentalAffordabilityEnabled: false,
     income: 0,
     additionalIncomes: [],
     expenses: [],
@@ -634,6 +651,7 @@ function loadGame() {
         state.customSavingsEnabled = parsed.customSavingsEnabled || false;
         state.withholdingEnabled = parsed.withholdingEnabled || false;
         state.employerMatchEnabled = parsed.employerMatchEnabled || false;
+        state.rentalAffordabilityEnabled = parsed.rentalAffordabilityEnabled || false;
         state.income = parsed.income || 0;
         state.additionalIncomes = parsed.additionalIncomes || [];
         state.expenses = parsed.expenses || [];
@@ -664,6 +682,7 @@ function saveGame() {
         customSavingsEnabled: state.customSavingsEnabled,
         withholdingEnabled: state.withholdingEnabled,
         employerMatchEnabled: state.employerMatchEnabled,
+        rentalAffordabilityEnabled: state.rentalAffordabilityEnabled,
         income: state.income,
         additionalIncomes: state.additionalIncomes,
         expenses: state.expenses,
@@ -705,6 +724,16 @@ function enableBudget() {
 
 function enableExpenses() {
     state.expensesEnabled = true;
+    
+    // Check if user has a Rent expense - unlock Rental Affordability Calculator
+    const rentExpense = state.expenses.find(e => e.type.includes('Rent'));
+    if (rentExpense && !state.rentalAffordabilityEnabled) {
+        state.rentalAffordabilityEnabled = true;
+        document.getElementById('rental-affordability').classList.remove('hidden');
+        // Auto-calculate and draw the graph
+        setTimeout(() => calculateRentalAffordability(), 100);
+    }
+    
     saveGame();
     updateUI();
     updateConsole('Expenses enabled. Start tracking your spending.');
@@ -984,6 +1013,10 @@ function addExpense() {
     
     if (amount > 0 && type) {
         state.expenses.push({ type, amount });
+        
+        // Check if this is a Rent expense - mark that we have rent data
+        // (Rental Affordability Calculator will unlock later when expenses are enabled)
+        
         saveGame();
         updateUI();
         hideExpenseForm();
@@ -1232,18 +1265,310 @@ function calculateRetirement() {
     const monthlyRate = returnRate / 100 / 12;
     let futureBalance = balance;
     
-    for (let i = 0; i < years * 12; i++) {
-        futureBalance = futureBalance * (1 + monthlyRate) + contribution;
+    // Calculate nominal and real (inflation-adjusted) balances
+    let projectionData = [];
+    let nominalBalance = balance;
+    let realBalance = balance;
+    
+    for (let i = 1; i <= years * 12; i++) {
+        nominalBalance = nominalBalance * (1 + monthlyRate) + contribution;
+        realBalance = realBalance * (1 + monthlyRate - inflationRate / 100) + contribution;
+        
+        if (i % 12 === 0) { // Store yearly data points
+            projectionData.push({
+                year: Math.floor(i / 12),
+                age: age + Math.floor(i / 12),
+                nominal: nominalBalance,
+                real: realBalance
+            });
+        }
     }
     
-    const inflationFactor = Math.pow(1 + inflationRate / 100, years);
-    const todayDollars = futureBalance / inflationFactor;
+    const finalRealBalance = projectionData[projectionData.length - 1]?.real || balance;
     
-    document.getElementById('ret-result-balance').textContent = todayDollars.toFixed(2);
+    // Display the result in today's dollars (real value)
+    document.getElementById('ret-result-balance').textContent = finalRealBalance.toFixed(2);
     document.getElementById('ret-result-inflation').textContent = inflationRate.toFixed(1);
     document.getElementById('retirement-result').style.display = 'block';
     
-    updateConsole('Retirement projection calculated: $' + todayDollars.toFixed(2) + ' in today\'s dollars');
+    // Draw the graph
+    drawProjectionGraph(projectionData, currentAge, retirementAge);
+    
+    updateConsole('Retirement projection calculated: $' + finalRealBalance.toFixed(2) + ' in today\'s dollars at age ' + retirementAge + '.');
+}
+
+function drawProjectionGraph(data, startAge, endAge) {
+    const canvas = document.getElementById('projection-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size to match display
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    
+    const width = canvas.width;
+    const height = canvas.height;
+    const padding = 30;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    if (data.length === 0) return;
+    
+    // Find max value for Y-axis scaling
+    const maxValue = Math.max(...data.map(d => d.nominal));
+    const minValue = 0;
+    
+    // Draw axes
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padding, padding);
+    ctx.lineTo(padding, height - padding);
+    ctx.lineTo(width - padding, height - padding);
+    ctx.stroke();
+    
+    // Draw the projection line (nominal values)
+    ctx.strokeStyle = '#0066cc';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    
+    data.forEach((point, index) => {
+        const x = padding + ((index / (data.length - 1)) * (width - 2 * padding));
+        const y = height - padding - ((point.nominal - minValue) / (maxValue - minValue)) * (height - 2 * padding);
+        
+        if (index === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+    });
+    
+    ctx.stroke();
+    
+    // Draw axis labels
+    ctx.fillStyle = '#000';
+    ctx.font = '9px Arial';
+    ctx.textAlign = 'center';
+    
+    // X-axis: age labels (start, middle, end)
+    const midIndex = Math.floor(data.length / 2);
+    ctx.fillText('Age ' + startAge, padding, height - padding + 15);
+    if (data.length > 2) {
+        ctx.fillText('Age ' + data[midIndex].age, width / 2, height - padding + 15);
+    }
+    ctx.fillText('Age ' + endAge, width - padding, height - padding + 15);
+    
+    // Y-axis: max value
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + Math.round(maxValue).toLocaleString(), padding - 5, padding + 5);
+    ctx.fillText('$0', padding - 5, height - padding);
+    
+    // Title
+    ctx.textAlign = 'center';
+    ctx.font = '10px Arial';
+    ctx.fillText('Projected Balance Over Time (Nominal $)', width / 2, 12);
+}
+
+// ===== RENTAL AFFORDABILITY CALCULATOR =====
+
+function calculateRentalAffordability() {
+    const totalIncome = calculateTotalIncome();
+    
+    // Find the Rent expense
+    const rentExpense = state.expenses.find(e => e.type.includes('Rent'));
+    
+    if (!rentExpense) {
+        alert('Please add a Rent expense first.');
+        return;
+    }
+    
+    const rentAmount = rentExpense.amount;
+    const threeXRuleThreshold = totalIncome / 3;
+    const rentPercentage = (rentAmount / totalIncome) * 100;
+    const isAffordable = rentAmount <= threeXRuleThreshold;
+    
+    // Draw the graph
+    drawRentalGraph(totalIncome, rentAmount, threeXRuleThreshold);
+    
+    // Update verdict text
+    const verdictEl = document.getElementById('rental-verdict');
+    const detailsEl = document.getElementById('rental-details');
+    
+    if (isAffordable) {
+        verdictEl.innerHTML = '<span style="color: green;">✓ Your rent is affordable!</span>';
+        verdictEl.style.color = 'green';
+    } else {
+        verdictEl.innerHTML = '<span style="color: red;">⚠ Your rent exceeds the 3x rule!</span>';
+        verdictEl.style.color = 'red';
+    }
+    
+    detailsEl.innerHTML = `
+        Your rent ($${rentAmount.toFixed(2)}) is ${rentPercentage.toFixed(1)}% of your income.<br>
+        The 3x rule suggests rent should be ≤ $${threeXRuleThreshold.toFixed(2)} (33.3% of income).
+    `;
+    
+    updateConsole('Rental affordability calculated: Rent is ' + rentPercentage.toFixed(1) + '% of income');
+}
+
+function drawRentalGraph(income, rent, threshold) {
+    const canvas = document.getElementById('rental-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size to match display
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    
+    const width = canvas.width;
+    const height = canvas.height;
+    const padding = 40;
+    const barHeight = 30;
+    const barSpacing = 15;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    
+    // Find max value for scaling (use income as the max)
+    const maxValue = Math.max(income, rent, threshold);
+    const scale = (width - 2 * padding) / maxValue;
+    
+    // Draw title
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 10px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('3x Rent Rule Analysis', width / 2, 15);
+    
+    // Bar 1: Your Income (blue)
+    const incomeY = padding + 10;
+    const incomeWidth = income * scale;
+    
+    ctx.fillStyle = '#4CAF50';  // Green
+    ctx.fillRect(padding, incomeY, incomeWidth, barHeight);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padding, incomeY, incomeWidth, barHeight);
+    
+    ctx.fillStyle = '#000';
+    ctx.font = '9px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('Your Income: $' + income.toFixed(2), padding, incomeY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + income.toFixed(0), padding + incomeWidth - 5, incomeY + barHeight / 2 + 3);
+    
+    // Bar 2: 3x Rent Rule Threshold (orange)
+    const thresholdY = incomeY + barHeight + barSpacing;
+    const thresholdWidth = threshold * scale;
+    
+    ctx.fillStyle = '#FF9800';  // Orange
+    ctx.fillRect(padding, thresholdY, thresholdWidth, barHeight);
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(padding, thresholdY, thresholdWidth, barHeight);
+    
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'left';
+    ctx.fillText('3x Rent Rule (Income ÷ 3): $' + threshold.toFixed(2), padding, thresholdY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + threshold.toFixed(0), padding + thresholdWidth - 5, thresholdY + barHeight / 2 + 3);
+    
+    // Bar 3: Your Rent (red if over, green if under)
+    const rentY = thresholdY + barHeight + barSpacing;
+    const rentWidth = rent * scale;
+    const isAffordable = rent <= threshold;
+    
+    ctx.fillStyle = isAffordable ? '#4CAF50' : '#F44336';  // Green if affordable, red if not
+    ctx.fillRect(padding, rentY, rentWidth, barHeight);
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(padding, rentY, rentWidth, barHeight);
+    
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'left';
+    ctx.fillText('Your Rent: $' + rent.toFixed(2), padding, rentY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + rent.toFixed(0), padding + rentWidth - 5, rentY + barHeight / 2 + 3);
+    
+    // Draw vertical line at threshold for reference
+    const thresholdX = padding + thresholdWidth;
+    ctx.strokeStyle = '#FF9800';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(thresholdX, incomeY);
+    ctx.lineTo(thresholdX, rentY + barHeight);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    // Add legend
+    const legendY = rentY + barHeight + 20;
+    ctx.font = '8px Arial';
+    ctx.textAlign = 'left';
+    
+    if (isAffordable) {
+        ctx.fillStyle = '#4CAF50';
+        ctx.fillRect(padding, legendY, 10, 10);
+        ctx.fillStyle = '#000';
+        ctx.fillText('Rent is within affordable range', padding + 15, legendY + 8);
+    } else {
+        ctx.fillStyle = '#F44336';
+        ctx.fillRect(padding, legendY, 10, 10);
+        ctx.fillStyle = '#000';
+        ctx.fillText('Rent exceeds recommended limit', padding + 15, legendY + 8);
+    }
+}
+
+// ===== ADJUST EXPENSE FUNCTIONS =====
+
+function startEditExpense(index) {
+    state.editingIndex = index;
+    updateUI();
+}
+
+function saveEditExpense(index) {
+    const input = document.getElementById('edit-input-' + index);
+    if (input) {
+        const amount = parseFloat(input.value);
+        if (!isNaN(amount) && amount >= 0) {
+            state.expenses[index].amount = amount;
+            saveGame();
+            updateConsole('Updated ' + state.expenses[index].type + ': $' + amount.toFixed(2));
+        }
+    }
+    state.editingIndex = -1;
+    updateUI();
+}
+
+function cancelEditExpense() {
+    state.editingIndex = -1;
+    updateUI();
+}
+
+// ===== SAVINGS EDIT FUNCTIONS =====
+
+function startEditSavingsEntry(index) {
+    state.editingSavingsIndex = index;
+    updateUI();
+}
+
+function saveEditSavingsEntry(index) {
+    const amountInput = document.getElementById('edit-savings-amount-' + index);
+    const interestInput = document.getElementById('edit-savings-interest-' + index);
+    
+    if (amountInput && interestInput) {
+        const amount = parseFloat(amountInput.value);
+        const interestRate = parseFloat(interestInput.value) || 0;
+        
+        if (!isNaN(amount) && amount >= 0) {
+            state.savings[index].amount = amount;
+            state.savings[index].interestRate = interestRate;
+            saveGame();
+            updateConsole('Updated ' + state.savings[index].type + ': $' + amount.toFixed(2) + ' (' + interestRate.toFixed(2) + '%)');
+        }
+    }
+    state.editingSavingsIndex = -1;
+    updateUI();
+}
+
+function cancelEditSavingsEntry() {
+    state.editingSavingsIndex = -1;
+    updateUI();
 }
 
 // ===== LEFTOVER CALCULATION =====
@@ -1350,31 +1675,14 @@ function updateUI() {
         document.getElementById('leftover-header').classList.add('hidden');
     }
     
-    // Update current savings display
-    if (state.currentSavingsEnabled) {
-        document.getElementById('current-savings-amount').textContent = state.currentSavings.toFixed(2);
-        document.getElementById('current-savings-display').classList.remove('hidden');
-        document.getElementById('btn-current-savings').classList.remove('hidden');
-    } else {
-        document.getElementById('current-savings-display').classList.add('hidden');
-        document.getElementById('btn-current-savings').classList.add('hidden');
-    }
-    
-    // Show/hide main buttons based on enabled features
-    if (state.budgetEnabled) {
-        document.getElementById('btn-income').classList.remove('hidden');
-    }
-    
-    if (state.expensesEnabled) {
-        document.getElementById('btn-expense').classList.remove('hidden');
-    }
-    
-    if (state.savingsEnabled) {
-        document.getElementById('btn-savings').classList.remove('hidden');
-    }
-    
-    if (state.stupidExpensesEnabled) {
-        document.getElementById('btn-stupid-expense').classList.remove('hidden');
+    // Show Rental Affordability Calculator if enabled (for page reloads)
+    if (state.rentalAffordabilityEnabled) {
+        document.getElementById('rental-affordability').classList.remove('hidden');
+        // Auto-calculate and draw the graph if there's a Rent expense
+        const rentExpense = state.expenses.find(e => e.type.includes('Rent'));
+        if (rentExpense && state.income > 0) {
+            setTimeout(() => calculateRentalAffordability(), 100);
+        }
     }
     
     // Update expense list
@@ -1556,58 +1864,57 @@ function updateUI() {
         document.getElementById('btn-enable-internet').classList.remove('hidden');
     } else if (state.internetEnabled) {
         document.getElementById('btn-enable-internet').classList.add('hidden');
-        
-        // Show/hide Enable Vehicular button (unlocks when Internet expense is added)
-        const hasInternet = state.expenses.some(e => e.type.includes('Internet'));
-        
-        if (hasInternet && !state.vehicularEnabled) {
-            document.getElementById('btn-enable-vehicular').classList.remove('hidden');
-        } else if (state.vehicularEnabled) {
-            document.getElementById('btn-enable-vehicular').classList.add('hidden');
-            
-            // Show/hide Enable Adjust Expense button (unlocks when all vehicular types added)
-            const hasVehicular = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
-            
-            if (hasVehicular && !state.adjustEnabled) {
-                document.getElementById('btn-enable-adjust').classList.remove('hidden');
-            } else if (state.adjustEnabled) {
-                document.getElementById('btn-enable-adjust').classList.add('hidden');
-                
-                // Show/hide Enable Add Savings button (unlocks when 3 expenses added)
-                if (state.expenses.length >= 3 && !state.savingsEnabled) {
-                    document.getElementById('btn-enable-savings').classList.remove('hidden');
-                } else if (state.savingsEnabled) {
-                    document.getElementById('btn-enable-savings').classList.add('hidden');
-                    
-                    // Show/hide Enable $ Leftover button (unlocks when 3 expenses + 1 savings)
-                    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
-                    
-                    if (state.expenses.length >= 3 && totalSavings > 0 && !state.leftoverEnabled) {
-                        document.getElementById('btn-enable-leftover').classList.remove('hidden');
-                    } else if (state.leftoverEnabled) {
-                        document.getElementById('btn-enable-leftover').classList.add('hidden');
-                        
-                        // Show/hide Enable Add Stupid Expenses button (unlocks when 3+ stupid expenses)
-                        const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
-                        
-                        if (stupidExpenseCount >= 3 && !state.stupidExpensesEnabled) {
-                            document.getElementById('btn-enable-stupid-expenses').classList.remove('hidden');
-                        } else if (state.stupidExpensesEnabled) {
-                            document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
-                            
-                            // Show/hide Enable Add/Edit Current Savings button (unlocks when total savings > $25)
-                            const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
-                            
-                            if (totalSavings > 25 && !state.currentSavingsEnabled) {
-                                document.getElementById('btn-enable-current-savings').classList.remove('hidden');
-                            } else if (state.currentSavingsEnabled) {
-                                document.getElementById('btn-enable-current-savings').classList.add('hidden');
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    }
+    
+    // Show/hide Enable Vehicular button
+    if (addedTypes.has('Internet') && !state.vehicularEnabled) {
+        document.getElementById('btn-enable-vehicular').classList.remove('hidden');
+    } else if (state.vehicularEnabled) {
+        document.getElementById('btn-enable-vehicular').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Adjust Expense button (unlocks when all car expenses added)
+    const hasCar = ['Car Loan', 'Car Insurance', 'Gas'].every(t => addedTypes.has(t));
+    if (hasCar && state.vehicularEnabled && !state.adjustEnabled) {
+        document.getElementById('btn-enable-adjust').classList.remove('hidden');
+    } else if (state.adjustEnabled) {
+        document.getElementById('btn-enable-adjust').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Add Savings button (unlocks when 3+ total expenses AND adjust is enabled)
+    if (state.expenses.length >= 3 && state.adjustEnabled && !state.savingsEnabled) {
+        document.getElementById('btn-enable-savings').classList.remove('hidden');
+    } else if (state.savingsEnabled) {
+        document.getElementById('btn-enable-savings').classList.add('hidden');
+        document.getElementById('btn-savings').classList.remove('hidden');
+    }
+    
+    // Show/hide Enable $ Leftover button (unlocks when 3+ expenses AND 1+ savings entry AND savings is enabled)
+    const totalSavings = state.savings.reduce((sum, s) => sum + s.amount, 0);
+    if (state.expenses.length >= 3 && totalSavings > 0 && state.savingsEnabled && !state.leftoverEnabled) {
+        document.getElementById('btn-enable-leftover').classList.remove('hidden');
+    } else if (state.leftoverEnabled) {
+        document.getElementById('btn-enable-leftover').classList.add('hidden');
+    }
+    
+    // Show/hide Enable Add Stupid Expenses button (unlocks when 3+ stupid expenses already added AND leftover is enabled)
+    const stupidExpenseCount = state.expenses.filter(e => e.type.startsWith('(Stupid)')).length;
+    if (stupidExpenseCount >= 3 && state.leftoverEnabled && !state.stupidExpensesEnabled) {
+        document.getElementById('btn-enable-stupid-expenses').classList.remove('hidden');
+    } else if (state.stupidExpensesEnabled) {
+        document.getElementById('btn-enable-stupid-expenses').classList.add('hidden');
+        document.getElementById('btn-stupid-expense').classList.remove('hidden');
+    }
+    
+    // Show/hide Enable Add/Edit Current Savings button (unlocks when total savings > $25 AND stupid expenses is enabled)
+    if (totalSavings > 25 && state.stupidExpensesEnabled && !state.currentSavingsEnabled) {
+        document.getElementById('btn-enable-current-savings').classList.remove('hidden');
+    } else if (state.currentSavingsEnabled) {
+        document.getElementById('btn-enable-current-savings').classList.add('hidden');
+        // Show the Add/Edit Current Savings button and the bold display
+        document.getElementById('btn-current-savings').classList.remove('hidden');
+        document.getElementById('current-savings-display').classList.remove('hidden');
+        document.getElementById('current-savings-amount').textContent = state.currentSavings.toFixed(2);
     }
     
     // Show/hide Enable Expense Categories button (unlocks when 3+ stupid expenses)
@@ -1692,63 +1999,6 @@ function updateUI() {
 // ===== CHECK UNLOCKS =====
 
 function checkUnlocks() {
-    updateUI();
-}
-
-// ===== EDIT FUNCTIONS =====
-
-function startEditExpense(index) {
-    state.editingIndex = index;
-    updateUI();
-}
-
-function saveEditExpense(index) {
-    const input = document.getElementById('edit-input-' + index);
-    if (input) {
-        const amount = parseFloat(input.value);
-        if (!isNaN(amount) && amount >= 0) {
-            state.expenses[index].amount = amount;
-            saveGame();
-            updateConsole('Updated expense: ' + state.expenses[index].type + ' $' + amount.toFixed(2));
-        }
-    }
-    state.editingIndex = -1;
-    updateUI();
-}
-
-function cancelEditExpense() {
-    state.editingIndex = -1;
-    updateUI();
-}
-
-// ===== SAVINGS EDIT FUNCTIONS =====
-
-function startEditSavingsEntry(index) {
-    state.editingSavingsIndex = index;
-    updateUI();
-}
-
-function saveEditSavingsEntry(index) {
-    const amountInput = document.getElementById('edit-savings-amount-' + index);
-    const interestInput = document.getElementById('edit-savings-interest-' + index);
-    
-    if (amountInput && interestInput) {
-        const amount = parseFloat(amountInput.value);
-        const interestRate = parseFloat(interestInput.value) || 0;
-        
-        if (!isNaN(amount) && amount >= 0) {
-            state.savings[index].amount = amount;
-            state.savings[index].interestRate = interestRate;
-            saveGame();
-            updateConsole('Updated ' + state.savings[index].type + ': $' + amount.toFixed(2) + ' (' + interestRate.toFixed(2) + '%)');
-        }
-    }
-    state.editingSavingsIndex = -1;
-    updateUI();
-}
-
-function cancelEditSavingsEntry() {
-    state.editingSavingsIndex = -1;
     updateUI();
 }
 
