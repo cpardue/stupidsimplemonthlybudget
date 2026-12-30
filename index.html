@@ -1594,24 +1594,24 @@ function populateInvestmentsTable() {
         row.innerHTML = `
             <td style="padding: 4px; font-weight: bold;">${investment.type}</td>
             <td style="padding: 4px; text-align: right;">
-                <input type="text" id="inv-current-${index}" value="${investment.currentValue}" 
+                <input type="text" id="inv-current-${index}" value="${investment.currentValue}" size="4"
                        oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
-                       style="width: 60px; text-align: right; padding: 2px; border: 1px solid #ccc;">
+                       style="width: 26px; box-sizing: border-box; text-align: right; padding: 2px; border: 1px solid #ccc;">
             </td>
             <td style="padding: 4px; text-align: right;">
                 <input type="text" id="inv-contribution-${index}" value="${investment.monthlyContribution}" size="3"
                        oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
-                       style="text-align: right; padding: 2px; border: 1px solid #ccc;">
+                       style="width: 20px; box-sizing: border-box; text-align: right; padding: 2px; border: 1px solid #ccc;">
             </td>
             <td style="padding: 4px; text-align: right;">
                 <input type="text" id="inv-return-${index}" value="${investment.returnRate}" size="2"
                        oninput="this.value = this.value.replace(/[^0-9.]/g, ''); updateInvestment(${index})"
-                       style="text-align: right; padding: 2px; border: 1px solid #ccc;">
+                       style="width: 14px; box-sizing: border-box; text-align: right; padding: 2px; border: 1px solid #ccc;">
             </td>
             <td style="padding: 4px; text-align: right;">
                 <input type="text" id="inv-period-${index}" value="${investment.investmentPeriod}" size="2"
                        oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateInvestment(${index})"
-                       style="text-align: right; padding: 2px; border: 1px solid #ccc;">
+                       style="width: 14px; box-sizing: border-box; text-align: right; padding: 2px; border: 1px solid #ccc;">
             </td>
         `;
         
