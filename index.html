@@ -1334,7 +1334,9 @@ function calculateRetirement() {
 }
 
 function formatCurrency(value) {
-    if (value >= 1000000) {
+    if (value >= 1000000000) {
+        return (value / 1000000000).toFixed(1) + 'B';
+    } else if (value >= 1000000) {
         return (value / 1000000).toFixed(1) + 'M';
     } else if (value >= 1000) {
         return (value / 1000).toFixed(1) + 'K';
@@ -1650,7 +1652,7 @@ function calculateInvestmentProjections() {
             totalValue += projected;
         });
         
-        resultsHTML += `Year ${years}: $${totalValue.toFixed(2)}<br>`;
+        resultsHTML += `Year ${years}: $${formatCurrency(totalValue)}<br>`;
     });
     
     document.getElementById('projection-results').innerHTML = resultsHTML;
