@@ -352,8 +352,10 @@
 
 <!-- Top stats bar -->
 <div id="topDiv">
+    <h2>Yearly: $<span id="yearly-display">0</span></h2>
     <h2>Monthly Income: $<span id="income-display">0</span></h2>
     <h2 id="withholding-header" class="hidden">Monthly 401k Withholdings: $<span id="withholding-display">0</span></h2>
+    <h2 id="employer-contrib-header" class="hidden">Monthly 401k Employer Contributions: $<span id="employer-contrib-display">0</span></h2>
     <h2 id="leftover-header" class="hidden">$ Leftover: $<span id="leftover-display">0</span></h2>
 </div>
 
@@ -365,12 +367,6 @@
         <button id="btn-income" class="projectButton hidden" onclick="showIncomeForm()">
             Add/Edit Monthly Income
             <div class="desc">Enter your monthly income amount</div>
-        </button>
-        
-        <!-- Additional Income button (appears after Enable Additional Income Streams) -->
-        <button id="btn-additional-income" class="projectButton hidden" onclick="showAdditionalIncomeForm()">
-            Add Additional Income Stream
-            <div class="desc">Add extra income beyond your main salary</div>
         </button>
         
         <div id="income-form">
@@ -392,18 +388,10 @@
             </div>
         </div>
         
-        <!-- Additional Income Stream form (appears after Enable Additional Income Streams) -->
-        <div id="additional-income-form">
-            <label>Income Stream Name</label>
-            <input type="text" id="additional-income-name" maxlength="45" placeholder="e.g., Freelance, Rental Income...">
-            <label>Amount ($)</label>
-            <input type="number" id="additional-income-amount" min="0" step="0.01">
-            <div class="form-buttons">
-                <button class="button2" onclick="addAdditionalIncome()">Add</button>
-                <button class="button2" onclick="hideAdditionalIncomeForm()">Cancel</button>
-            </div>
-        </div>
+        <b>Expenses</b>
+        <hr>
         
+        <!-- Add Expense button + form (moved into Expenses section) -->
         <button id="btn-expense" class="projectButton hidden" onclick="showExpenseForm()">
             Add Expense
             <div class="desc">Track a monthly expense</div>
@@ -449,7 +437,14 @@
             </div>
         </div>
         
-        <!-- Add Monthly Savings button + form (appears after Enable Add Savings) -->
+        <div id="expense-list"></div>
+        
+        <br>
+        
+        <b>Savings</b>
+        <hr>
+        
+        <!-- Add Monthly Savings button + form (moved into Savings section) -->
         <button id="btn-savings" class="projectButton hidden" onclick="showSavingsForm()">
             Add/Edit Monthly Savings
             <div class="desc">Add a monthly savings or emergency fund entry</div>
@@ -469,20 +464,30 @@
             </div>
         </div>
         
-        <b>Expenses</b>
-        <hr>
-        <div id="expense-list"></div>
-        
-        <br>
-        
-        <b>Savings</b>
-        <hr>
         <div id="savings-list"></div>
         
         <!-- Additional Income Streams list (appears after Enable Additional Income Streams) -->
         <div id="additional-income-section" class="hidden" style="margin-top: 12px;">
             <b>Additional Income Streams</b>
             <hr>
+            
+            <!-- Add Additional Income button + form (moved into this section) -->
+            <button id="btn-additional-income" class="projectButton hidden" onclick="showAdditionalIncomeForm()">
+                Add Additional Income Stream
+                <div class="desc">Add extra income beyond your main salary</div>
+            </button>
+            
+            <div id="additional-income-form">
+                <label>Income Stream Name</label>
+                <input type="text" id="additional-income-name" maxlength="45" placeholder="e.g., Freelance, Rental Income...">
+                <label>Amount ($)</label>
+                <input type="number" id="additional-income-amount" min="0" step="0.01">
+                <div class="form-buttons">
+                    <button class="button2" onclick="addAdditionalIncome()">Add</button>
+                    <button class="button2" onclick="hideAdditionalIncomeForm()">Cancel</button>
+                </div>
+            </div>
+            
             <div id="additional-income-list"></div>
         </div>
         
@@ -1798,6 +1803,9 @@ function updateUI() {
     const totalIncome = calculateTotalIncome();
     document.getElementById('income-display').textContent = totalIncome.toFixed(2);
     
+    // Update yearly display (monthly income * 12), live on any income change
+    document.getElementById('yearly-display').textContent = (totalIncome * 12).toFixed(2);
+    
     // Update withholding display
     if (state.withholdingEnabled) {
         let displayAmount;
@@ -1818,8 +1826,19 @@ function updateUI() {
         document.getElementById('withholding-display').textContent = displayAmount;
         document.getElementById('withholding-header').innerHTML = labelText + '<span id="withholding-display">' + displayAmount + '</span>';
         document.getElementById('withholding-header').classList.remove('hidden');
+        
+        // Employer Contributions line: shown only when BOTH withholding AND employer match are enabled
+        if (state.employerMatchEnabled) {
+            const employerAmount = calculateEmployerMatchAmount();
+            document.getElementById('employer-contrib-display').textContent = employerAmount.toFixed(2);
+            document.getElementById('employer-contrib-header').innerHTML = 'Monthly 401k Employer Contributions: $<span id="employer-contrib-display">' + employerAmount.toFixed(2) + '</span>';
+            document.getElementById('employer-contrib-header').classList.remove('hidden');
+        } else {
+            document.getElementById('employer-contrib-header').classList.add('hidden');
+        }
     } else {
         document.getElementById('withholding-header').classList.add('hidden');
+        document.getElementById('employer-contrib-header').classList.add('hidden');
     }
     
     // Update leftover display - ALWAYS recalculates when enabled
